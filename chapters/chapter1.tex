@@ -62,7 +62,7 @@ Khóa luận giới hạn phạm vi nghiên cứu như sau:
 
 \begin{itemize}
     \item \textbf{Hệ điều hành:} tập trung chuyên sâu vào hệ điều hành Microsoft Windows, bao gồm các phiên bản Windows 10, Windows 11 và Windows Server.
-    \item \textbf{Phạm vi dữ liệu giám sát:} thu thập sự kiện qua ETW Kernel Providers (hoặc Sysmon) với bốn nhóm sự kiện cốt lõi: Process (tạo/hủy tiến trình, quan hệ tiến trình cha - con, tham số dòng lệnh), File (đọc, ghi, xóa/đổi tên hàng loạt), Registry (khóa tự khởi động, cơ chế duy trì hiện diện, thay đổi đặc quyền) và Network (kết nối outbound, truy vấn DNS).
+    \item \textbf{Phạm vi dữ liệu giám sát:} thu thập sự kiện qua ETW Kernel Providers với bốn nhóm sự kiện cốt lõi: Process (tạo/hủy tiến trình, quan hệ tiến trình cha - con, tham số dòng lệnh), File (đọc, ghi, xóa/đổi tên hàng loạt), Registry (khóa tự khởi động, cơ chế duy trì hiện diện, thay đổi đặc quyền) và Network (kết nối outbound, truy vấn DNS).
     \item \textbf{Ứng dụng hướng đến:} tác tử EDR tự hành chạy dưới dạng Windows Service, bảo vệ máy trạm liên tục kể cả khi ngắt kết nối mạng.
 \end{itemize}
 
@@ -79,4 +79,13 @@ Khóa luận giới hạn phạm vi nghiên cứu như sau:
 \end{itemize}
 
 \section{Cấu trúc khóa luận}
-% Giới thiệu ngắn gọn nội dung từng chương.
+
+Phần còn lại của khóa luận được tổ chức thành năm chương như sau:
+
+\begin{itemize}
+    \item \textbf{Chương~\ref{chap:tongquan} -- Tổng quan:} trình bày bối cảnh và lý do chọn đề tài, mục tiêu, đối tượng và phạm vi nghiên cứu, phương pháp nghiên cứu cùng cấu trúc tổng thể của khóa luận.
+    \item \textbf{Chương~\ref{chap:cosolythuyet} -- Cơ sở lý thuyết và các nghiên cứu liên quan:} giới thiệu các khái niệm và kỹ thuật nền tảng (EDR, hạ tầng giám sát ETW, đồ thị phả hệ tiến trình, luật Sigma và ma trận MITRE ATT\&CK, các mô hình học máy); đồng thời phân tích các nghiên cứu liên quan nhằm chỉ ra khoảng trống và định vị hướng tiếp cận của khóa luận.
+    \item \textbf{Chương~\ref{chap:phuongphap} -- Phương pháp đề xuất:} phát biểu bài toán và trình bày chi tiết kiến trúc tác tử EDR tự hành ba tầng, bao gồm tầng thu thập và xây dựng đồ thị trong bộ nhớ, tầng phân tích song song (động cơ luật và động cơ trí tuệ nhân tạo biên) và tầng hợp nhất quyết định, phản ứng.
+    \item \textbf{Chương~\ref{chap:thucnghiem} -- Thực nghiệm và đánh giá:} mô tả bộ dữ liệu, môi trường và các độ đo thực nghiệm; trình bày, phân tích và thảo luận kết quả về năng lực phát hiện, tỷ lệ báo động giả, độ trễ đáp ứng và mức tiêu thụ tài nguyên.
+    \item \textbf{Chương~\ref{chap:ketluan} -- Kết luận và hướng phát triển:} tổng kết những kết quả đạt được so với mục tiêu đề ra, nêu các hạn chế còn tồn tại và đề xuất hướng phát triển trong tương lai.
+\end{itemize}
