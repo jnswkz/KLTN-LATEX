@@ -5,7 +5,7 @@
 
 Hệ điều hành Microsoft Windows hiện chiếm hơn 75\% thị phần máy trạm trên toàn cầu và là mục tiêu trọng điểm của phần lớn các chiến dịch tấn công mạng nâng cao, từ các mối đe dọa tấn công có chủ đích kéo dài (Advanced Persistent Threat - APT), mã độc tống tiền (ransomware) cho đến các kỹ thuật tấn công không dùng tệp (fileless) và lạm dụng các công cụ hệ thống hợp quy. Trước sự tinh vi ngày càng tăng của kẻ tấn công, các giải pháp bảo vệ thiết bị đầu cuối truyền thống dựa trên chữ ký tĩnh và các chỉ số xâm nhập đã bộc lộ nhiều hạn chế: chúng gần như bị vô hiệu hóa trước các cuộc tấn công zero-day, các kỹ thuật không dùng tệp hay các biến thể mã độc mới chưa từng xuất hiện. Do đó, bảo mật hiện đại đang dịch chuyển mạnh mẽ sang hướng giám sát hành vi theo thời gian thực trên các thiết bị đầu cuối thông qua các hệ thống phát hiện và phản ứng tại điểm cuối (Endpoint Detection and Response - EDR).
 
-Nhiều nghiên cứu đã chứng minh tính hiệu quả của hướng tiếp cận dựa trên hành vi và đồ thị nhân quả nguồn gốc trong việc phát hiện các cuộc tấn công nâng cao mà không cần định nghĩa trước mẫu tấn công, tiêu biểu là UNICORN \cite{han2020unicorn} và ATLAS \cite{alsaheel2021atlas}. Bên cạnh đó, các hạ tầng giám sát kernel-level như Event Tracing for Windows và Sysmon đã cung cấp khả năng thu thập dữ liệu giám sát toàn diện với hiệu năng cao trên hệ điều hành Windows \cite{russinovich2021windows}. Tuy nhiên, phần lớn các giải pháp EDR thương mại hiện nay vẫn vận hành theo mô hình tập trung: toàn bộ luồng dữ liệu giám sát thô được thu thập tại máy trạm rồi đẩy về máy chủ trung tâm hoặc nền tảng đám mây để phân tích. Mô hình này (minh họa ở Hình~\ref{fig:edr-centralized}) bộc lộ ba hạn chế cốt lõi:
+Nhiều nghiên cứu đã chứng minh tính hiệu quả của hướng tiếp cận dựa trên hành vi và đồ thị nhân quả nguồn gốc trong việc phát hiện các cuộc tấn công nâng cao mà không cần định nghĩa trước mẫu tấn công, tiêu biểu là UNICORN \cite{han2020unicorn} và ATLAS \cite{alsaheel2021atlas}. Bên cạnh đó, hạ tầng giám sát mức nhân Event Tracing for Windows (ETW) có sẵn trong hệ điều hành đã cung cấp khả năng thu thập dữ liệu giám sát toàn diện với hiệu năng cao trên hệ điều hành Windows \cite{russinovich2021windows}. Tuy nhiên, phần lớn các giải pháp EDR thương mại hiện nay vẫn vận hành theo mô hình tập trung: toàn bộ luồng dữ liệu giám sát thô được thu thập tại máy trạm rồi đẩy về máy chủ trung tâm hoặc nền tảng đám mây để phân tích. Mô hình này (minh họa ở Hình~\ref{fig:edr-centralized}) bộc lộ ba hạn chế cốt lõi:
 
 \begin{itemize}
     \item \textbf{Độ trễ phát hiện:} thời gian truyền tải lượng dữ liệu lớn qua mạng và xếp hàng xử lý tại máy chủ khiến việc phát hiện và ngăn chặn mã độc không thể diễn ra tức thì, bỏ lỡ thời điểm để cách ly cuộc tấn công.
@@ -49,7 +49,7 @@ Mục tiêu tổng quát của khóa luận là nghiên cứu, thiết kế và 
 Đối tượng nghiên cứu của khóa luận bao gồm:
 
 \begin{itemize}
-    \item Kiến trúc nội tại của hệ điều hành Windows (Windows Internals) và các cơ chế giám sát mức nhân, trọng tâm là hạ tầng Event Tracing for Windows và Sysmon.
+    \item Kiến trúc nội tại của hệ điều hành Windows (Windows Internals) và các cơ chế giám sát mức nhân, trọng tâm là hạ tầng Event Tracing for Windows và các kernel provider của nó.
     \item Cấu trúc đồ thị nhân quả nguồn gốc (provenance graph) và các mô hình biểu diễn chuỗi hành vi của tiến trình.
     \item Các mô hình học máy và học sâu phục vụ phân loại hành vi và phát hiện bất thường tại điểm cuối.
     \item Định dạng luật phát hiện Sigma cho Windows và ma trận tri thức tấn công MITRE ATT\&CK.
@@ -62,7 +62,7 @@ Khóa luận giới hạn phạm vi nghiên cứu như sau:
 
 \begin{itemize}
     \item \textbf{Hệ điều hành:} tập trung chuyên sâu vào hệ điều hành Microsoft Windows, bao gồm các phiên bản Windows 10, Windows 11 và Windows Server.
-    \item \textbf{Phạm vi dữ liệu giám sát:} thu thập sự kiện qua ETW Kernel Providers với bốn nhóm sự kiện cốt lõi: Process (tạo/hủy tiến trình, quan hệ tiến trình cha - con, tham số dòng lệnh), File (đọc, ghi, xóa/đổi tên hàng loạt), Registry (khóa tự khởi động, cơ chế duy trì hiện diện, thay đổi đặc quyền) và Network (kết nối outbound, truy vấn DNS).
+    \item \textbf{Phạm vi dữ liệu giám sát:} thu thập sự kiện qua ETW Kernel Providers với bốn nhóm sự kiện cốt lõi: Process (tạo/hủy tiến trình, quan hệ tiến trình cha - con, tham số dòng lệnh), File (tạo, ghi, xóa/đổi tên hàng loạt), Registry (khóa tự khởi động, cơ chế duy trì hiện diện, thay đổi đặc quyền) và Network (kết nối TCP ra ngoài qua IPv4/IPv6).
     \item \textbf{Ứng dụng hướng đến:} tác tử EDR tự hành chạy dưới dạng Windows Service, bảo vệ máy trạm liên tục kể cả khi ngắt kết nối mạng.
 \end{itemize}
 

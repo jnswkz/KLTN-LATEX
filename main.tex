@@ -49,6 +49,8 @@
 
 
 \usetikzlibrary{patterns}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, fit, backgrounds}
+\setlength{\emergencystretch}{3em} % tránh tràn lề với từ khóa \texttt dài
 
 \captionsetup[table]{font={stretch=1.2}}
 \captionsetup[figure]{font={stretch=1.2}}
@@ -76,8 +78,12 @@
 \titleformat*{\section}{\normalsize\bfseries}
 \titleformat*{\subsection}{\normalsize\bfseries}
 \titleformat*{\subsubsection}{\normalsize\bfseries}
-\titleformat*{\paragraph}{\normalsize\bfseries}
+% \paragraph: tiêu đề mục nhỏ nằm riêng một dòng (không chạy liền vào đoạn văn)
+\titleformat{\paragraph}[hang]{\normalsize\bfseries}{}{0pt}{}
+\titlespacing*{\paragraph}{0pt}{1.2ex plus .4ex}{0.4ex}
 \titleformat*{\subparagraph}{\normalsize\bfseries}
+% Thụt lề đồng nhất cho mọi đoạn, kể cả đoạn đầu tiên sau tiêu đề
+\usepackage{indentfirst}
 
 \usepackage[maxcitenames=2, mincitenames=1, backend=biber, style=numeric, sorting=none, bibencoding=utf8, natbib=true, maxbibnames=99]{biblatex}
 

@@ -3,8 +3,200 @@
 
 \section{Cơ sở lý thuyết}
 \subsection{Khái niệm liên quan}
-% Demo từ viết tắt
-\ac{UIT}
+\label{subsec:khainiem}
+
+Mục này trình bày các khái niệm nền tảng được sử dụng xuyên suốt khóa luận, bao gồm: hệ thống phát hiện và phản ứng tại điểm cuối cùng các dạng mối đe dọa mà nó hướng tới; hạ tầng thu thập dữ liệu giám sát trên Windows; mô hình đồ thị phả hệ tiến trình dùng để biểu diễn quan hệ nhân quả giữa các sự kiện; và hai nguồn tri thức chuẩn hóa về hành vi tấn công là ma trận MITRE ATT\&CK và định dạng luật Sigma.
+
+\subsubsection{Hệ thống phát hiện và phản ứng tại điểm cuối}
+\label{subsubsec:edr}
+
+\textbf{Điểm cuối} (endpoint) là các thiết bị tính toán nằm ở rìa mạng và trực tiếp phục vụ người dùng hoặc dịch vụ, chẳng hạn máy trạm, máy tính xách tay và máy chủ. Đây là nơi mã độc thực thi, nơi dữ liệu nhạy cảm được lưu trữ và cũng là điểm khởi đầu của phần lớn các chuỗi tấn công; do đó mọi hành vi độc hại, dù tinh vi đến đâu, cuối cùng đều phải để lại dấu vết dưới dạng các thao tác trên tiến trình, tệp tin, cấu hình hệ thống hoặc kết nối mạng tại điểm cuối.
+
+Thuật ngữ \emph{phát hiện và phản ứng tại điểm cuối} (Endpoint Detection and Response -- EDR) được Anton Chuvakin (Gartner) đưa ra năm 2013 để chỉ nhóm giải pháp tập trung vào việc phát hiện và điều tra các hoạt động đáng ngờ trên máy chủ và máy trạm \cite{chuvakin2013edr}. Khác với phần mềm diệt virus truyền thống vốn chủ yếu so khớp chữ ký tĩnh của tệp tại thời điểm quét, EDR giám sát \emph{liên tục} hành vi của hệ thống khi nó đang vận hành. Một hệ thống EDR điển hình gồm bốn năng lực cốt lõi:
+
+\begin{itemize}
+    \item \textbf{Thu thập dữ liệu giám sát} (telemetry): ghi nhận liên tục các sự kiện mức hệ thống như tạo/kết thúc tiến trình, truy cập tệp, thay đổi Registry và kết nối mạng.
+    \item \textbf{Phát hiện}: phân tích luồng sự kiện bằng luật, chỉ số xâm nhập (Indicator of Compromise -- IoC), phân tích hành vi hoặc mô hình học máy để nhận diện hoạt động độc hại.
+    \item \textbf{Phản ứng}: thực hiện các biện pháp ngăn chặn như kết thúc tiến trình, cách ly tệp, cô lập máy khỏi mạng hoặc khôi phục cấu hình.
+    \item \textbf{Điều tra}: lưu trữ và tái dựng ngữ cảnh của sự cố, hỗ trợ chuyên viên phân tích truy vết nguồn gốc và phạm vi ảnh hưởng của cuộc tấn công.
+\end{itemize}
+
+Về mặt kiến trúc, một giải pháp EDR luôn gồm một \textbf{tác tử} (agent) cài đặt trên từng điểm cuối và thường kèm theo một máy chủ quản trị trung tâm. Căn cứ vào nơi diễn ra quá trình phân tích, có thể phân biệt hai mô hình. Trong \emph{mô hình tập trung} (Hình~\ref{fig:edr-centralized}), tác tử chủ yếu đóng vai trò cảm biến, chuyển gần như toàn bộ dữ liệu thô về máy chủ hoặc nền tảng đám mây để phân tích. Ngược lại, trong \emph{mô hình phát hiện tại tác tử} (agent-side detection), năng lực phân tích và ra quyết định được đặt ngay trên điểm cuối; máy chủ trung tâm, nếu có, chỉ nhận các cảnh báo đã được tổng hợp. Khóa luận theo đuổi mô hình thứ hai, với tác tử được hiện thực dưới dạng một \textbf{dịch vụ Windows} (Windows Service) -- loại tiến trình nền do Service Control Manager quản lý, khởi động cùng hệ điều hành và chạy dưới tài khoản đặc quyền \texttt{LocalSystem} mà không cần người dùng đăng nhập \cite{russinovich2021windows}.
+
+\subsubsection{Các dạng mối đe dọa nâng cao}
+\label{subsubsec:threats}
+
+Khóa luận tập trung vào ba dạng mối đe dọa mà các giải pháp dựa trên chữ ký tĩnh khó phát hiện nhất. Điểm chung của chúng là không thể nhận diện qua một tệp hay một sự kiện đơn lẻ mà chỉ qua \emph{hành vi} của tiến trình theo thời gian.
+
+\paragraph{a) Tấn công có chủ đích kéo dài (APT)}
+Theo NIST, APT (Advanced Persistent Threat) là đối thủ có trình độ cao và nguồn lực dồi dào, kết hợp nhiều phương thức tấn công để xâm nhập và duy trì chỗ đứng lâu dài trong hạ tầng của tổ chức mục tiêu nhằm đánh cắp thông tin hoặc phá hoại \cite{nist80039}.
+
+Một chiến dịch APT thường trải qua nhiều giai đoạn: xâm nhập ban đầu, thực thi, duy trì hiện diện, leo thang đặc quyền, di chuyển ngang và đánh cắp dữ liệu, kéo dài từ vài ngày đến nhiều tháng. Xét riêng, mỗi bước thường trông như hoạt động bình thường; tính độc hại chỉ lộ ra khi liên kết các bước lại theo quan hệ nhân quả. Đây là lý do các nghiên cứu như UNICORN \cite{han2020unicorn} và ATLAS \cite{alsaheel2021atlas} phân tích trên đồ thị và chuỗi sự kiện thay vì từng sự kiện riêng lẻ.
+
+\paragraph{b) Tấn công không dùng tệp (fileless)}
+Đây là nhóm kỹ thuật thực thi mã độc mà không ghi tệp thực thi xuống đĩa, hoặc chỉ để lại rất ít dấu vết trên hệ thống tệp \cite{ms_fileless}. Mã độc có thể được nạp thẳng vào bộ nhớ của một tiến trình hợp lệ, cất dưới dạng chuỗi mã hóa trong Registry hoặc kho WMI, hay được truyền vào PowerShell qua tham số dòng lệnh.
+
+Vì không có tệp để tính giá trị băm hay so khớp chữ ký, các giải pháp quét tệp gần như bất lực trước nhóm tấn công này. Dấu vết còn lại chỉ là hành vi của các tiến trình liên quan.
+
+\paragraph{c) Lạm dụng công cụ sẵn có của hệ thống (LOLBins)}
+Thay vì mang theo công cụ riêng, kẻ tấn công dùng chính các chương trình hợp lệ có sẵn trong Windows -- chiến thuật được gọi là ``sống nhờ tài nguyên sẵn có'' (Living off the Land). Các chương trình bị lạm dụng theo cách này được gọi là LOLBins (Living Off the Land Binaries); dự án LOLBAS đã thống kê hơn 200 tệp như vậy \cite{lolbas}. Một số ví dụ tiêu biểu:
+
+\begin{itemize}
+    \item \texttt{certutil.exe}: tải tệp từ Internet, giải mã Base64;
+    \item \texttt{regsvr32.exe}, \texttt{rundll32.exe}: nạp và thực thi mã từ DLL hoặc kịch bản từ xa;
+    \item \texttt{mshta.exe}: thực thi mã HTA;
+    \item \texttt{powershell.exe}, \texttt{wmic.exe}: thực thi lệnh và kịch bản tùy ý.
+\end{itemize}
+
+Các tệp này đều được Microsoft ký số và được quản trị viên dùng hằng ngày, nên không thể chặn hay đưa vào danh sách đen. Vì vậy, EDR không thể chỉ dựa vào việc \emph{chương trình nào} đang chạy, mà phải xét \emph{ngữ cảnh}: tiến trình cha là gì, dòng lệnh ra sao, và sau đó nó tác động tới những tệp, khóa Registry hay kết nối mạng nào.
+
+\subsubsection{Hạ tầng thu thập dữ liệu giám sát trên Windows}
+\label{subsubsec:etw}
+
+\paragraph{a) Event Tracing for Windows (ETW)}
+ETW là cơ chế ghi vết sự kiện hiệu năng cao có sẵn trong nhân và các thành phần của Windows \cite{ms_etw, russinovich2021windows}. ETW có thể bật, tắt khi hệ thống đang chạy mà không cần khởi động lại, và có chi phí rất thấp vì mỗi lõi CPU ghi sự kiện vào vùng đệm riêng trong bộ nhớ nhân. Kiến trúc ETW gồm bốn thành phần (Hình~\ref{fig:etw-architecture}):
+
+\begin{itemize}
+    \item \textbf{Nhà cung cấp} (provider): thành phần sinh sự kiện, được định danh bằng một GUID và tên. Mỗi provider phân loại sự kiện theo \emph{từ khóa} (keyword, dạng mặt nạ bit) và \emph{mức độ} (level), cho phép bên tiêu thụ chỉ đăng ký đúng nhóm sự kiện cần thiết. Các provider quan trọng nhất đối với bảo mật là nhóm nhân hệ điều hành, gồm \texttt{Microsoft-Windows-Kernel-Process}, \texttt{-Kernel-File}, \texttt{-Kernel-Registry} và \texttt{-Kernel-Network}, cùng phiên ghi vết nhân truyền thống (NT Kernel Logger).
+    \item \textbf{Phiên ghi vết} (trace session): tập hợp các vùng đệm trong bộ nhớ nhân nhận sự kiện từ một hoặc nhiều provider. Khi vùng đệm đầy mà bên tiêu thụ chưa kịp đọc, sự kiện mới sẽ bị loại bỏ và được đếm vào bộ đếm \emph{sự kiện bị mất} (lost events) -- một thông số then chốt khi đánh giá độ tin cậy của bộ thu thập.
+    \item \textbf{Bộ điều khiển} (controller): ứng dụng tạo, cấu hình và dừng phiên ghi vết (\texttt{StartTrace}, \texttt{ControlTrace}), đồng thời bật các provider cho phiên đó (\texttt{EnableTraceEx2}).
+    \item \textbf{Bên tiêu thụ} (consumer): ứng dụng đọc sự kiện theo thời gian thực hoặc từ tệp nhật ký \texttt{.etl} (\texttt{OpenTrace}, \texttt{ProcessTrace}) và giải mã các trường dữ liệu theo lược đồ của provider thông qua thư viện Trace Data Helper (TDH).
+\end{itemize}
+
+Trong khóa luận, tác tử EDR đồng thời đóng vai trò bộ điều khiển và bên tiêu thụ: nó tự tạo phiên ghi vết thời gian thực, đăng ký các provider nhân cần thiết và xử lý trực tiếp luồng sự kiện trong bộ nhớ mà không cần ghi ra đĩa.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.65\textwidth]{misc/etdiag2.png}
+    \caption{Mô hình ghi vết sự kiện của Event Tracing for Windows\protect\footnotemark.}
+    \label{fig:etw-architecture}
+\end{figure}
+\footnotetext{Nguồn: Microsoft, \url{https://learn.microsoft.com/en-us/windows/win32/etw/about-event-tracing}.}
+
+\paragraph{b) Bốn nhóm sự kiện nhân}
+Windows sinh ra hàng trăm loại sự kiện, nhưng bốn nhóm sau có giá trị phát hiện cao nhất vì gắn trực tiếp với các bước mà chuỗi tấn công nào cũng phải thực hiện:
+
+\begin{itemize}
+    \item \textbf{Process} -- khởi chạy mã độc;
+    \item \textbf{File} -- thả công cụ hoặc phá hoại dữ liệu;
+    \item \textbf{Registry} -- duy trì hiện diện, thay đổi cấu hình;
+    \item \textbf{Network} -- liên lạc với máy chủ điều khiển, đánh cắp dữ liệu.
+\end{itemize}
+
+Mỗi nhóm tương ứng với một provider nhân của ETW. Bảng~\ref{tab:kernel-events} tóm tắt provider, mã sự kiện, trường dữ liệu chính và ý nghĩa an ninh của từng nhóm. Riêng dòng lệnh của tiến trình không có trong sự kiện của \texttt{Kernel-Process}; khóa luận lấy trường này từ phiên ghi vết nhân truyền thống (NT Kernel Logger).
+
+\begin{table}[H]
+    \centering
+    \caption{Bốn nhóm sự kiện nhân được thu thập qua ETW và ý nghĩa đối với phát hiện tấn công.}
+    \label{tab:kernel-events}
+    \renewcommand{\arraystretch}{1.25}
+    \small
+    \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{1.55cm}|>{\raggedright\arraybackslash}p{3.3cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Nhóm} & \textbf{Provider ETW (mã sự kiện)} & \textbf{Trường dữ liệu chính} & \textbf{Ý nghĩa an ninh} \\
+        \hline
+        Process  & \texttt{Kernel-Process}: tạo (1), kết thúc (2) tiến trình & PID, PID cha, đường dẫn ảnh, dòng lệnh, thời điểm tạo, mức đặc quyền & Chuỗi cha -- con bất thường, LOLBins, dòng lệnh bị làm rối \\
+        \hline
+        File     & \texttt{Kernel-File}: tạo (12), ghi (16), xóa (26), đổi tên (27) tệp & PID, đường dẫn tệp, loại thao tác & Thả công cụ, mã hóa hoặc đổi tên hàng loạt (ransomware) \\
+        \hline
+        Registry & \texttt{Kernel-Registry}: tạo (1), xóa (3) khóa; đặt (5), xóa (6) giá trị & PID, đường dẫn khóa, tên giá trị & Duy trì hiện diện qua khóa Run, vô hiệu hóa cơ chế bảo vệ \\
+        \hline
+        Network  & \texttt{Kernel-Network}: kết nối TCP ra ngoài, IPv4 (12), IPv6 (28) & PID, địa chỉ và cổng đích & Kết nối máy chủ điều khiển (C2), tải mã độc, đánh cắp dữ liệu \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+\subsubsection{Đồ thị phả hệ tiến trình}
+\label{subsubsec:provenance}
+
+\paragraph{a) Từ cây tiến trình đến đồ thị phả hệ}
+Cách đơn giản nhất để biểu diễn ngữ cảnh của tiến trình là \textbf{cây tiến trình}: mỗi nút là một tiến trình, mỗi cạnh nối tiến trình cha với tiến trình con. Cây này cho biết ``ai đã khởi chạy tiến trình nào'', nhưng bỏ sót các luồng thông tin gián tiếp. Chẳng hạn, tiến trình A ghi ra một tệp, rồi tiến trình B -- không có quan hệ cha con với A -- đọc và thực thi tệp đó; hoặc một tiến trình ghi khóa Registry để mã độc tự chạy ở lần khởi động sau.
+
+\textbf{Đồ thị phả hệ} (provenance graph) khắc phục hạn chế trên bằng cách đưa cả tệp tin, khóa Registry và kết nối mạng vào làm nút, bên cạnh tiến trình. Ý tưởng này bắt nguồn từ công cụ BackTracker của King và Chen, cho phép lần ngược từ một dấu hiệu xâm nhập về điểm khởi đầu của cuộc tấn công \cite{king2003backtracking}, và nay là nền tảng của nhiều hệ thống phát hiện, điều tra tấn công \cite{li2021provenance}.
+
+Về mặt hình thức, đồ thị phả hệ là một đồ thị có hướng, có nhãn và có dấu thời gian:
+\begin{equation}
+    G = (V, E), \qquad V = V_P \cup V_F \cup V_R \cup V_N,
+    \label{eq:provenance-graph}
+\end{equation}
+trong đó $V_P$, $V_F$, $V_R$, $V_N$ lần lượt là tập tiến trình, tệp tin, khóa Registry và điểm cuối mạng (socket, tên miền). Mỗi cạnh $e = (u, v, \mathit{op}, t) \in E$ ứng với một sự kiện: $u$ tác động tới $v$ bằng thao tác $\mathit{op}$ (tạo tiến trình, đọc, ghi, đặt giá trị, kết nối, \ldots) tại thời điểm $t$. Chiều cạnh đi theo chiều luồng thông tin: thao tác ghi cho cạnh từ tiến trình tới tệp, thao tác đọc cho cạnh từ tệp tới tiến trình.
+
+Mỗi nút cần có định danh duy nhất. Windows tái sử dụng mã tiến trình (PID) sau khi tiến trình kết thúc, nên nếu chỉ dùng PID thì hai tiến trình khác nhau có thể bị gộp nhầm thành một nút. Vì vậy, tiến trình được định danh bằng cặp $(\mathit{PID}, t_{\mathit{start}})$, với $t_{\mathit{start}}$ là thời điểm tạo tiến trình.
+
+\paragraph{b) Quan hệ nhân quả và thứ tự bộ phận}
+Sự kiện $e_i$ chỉ có thể là nguyên nhân của sự kiện $e_j$ khi thỏa hai điều kiện: $e_i$ xảy ra trước, và hai sự kiện nối với nhau qua một thực thể chung. Dựa trên quan hệ ``xảy ra trước'' (happened-before) của Lamport \cite{lamport1978time}, ta định nghĩa quan hệ $\prec$ trên tập cạnh như sau: $e_i \prec e_j$ nếu đích của $e_i$ là nguồn của $e_j$ và $t_i \le t_j$; quan hệ này có tính bắc cầu, tức nếu $e_i \prec e_k$ và $e_k \prec e_j$ thì $e_i \prec e_j$.
+
+$\prec$ là một \textbf{thứ tự bộ phận} (partial order), không phải thứ tự toàn phần: hai sự kiện trên các thực thể không liên quan thì \emph{không so sánh được} -- dù xảy ra trước hay sau, sự kiện này cũng không thể là nguyên nhân của sự kiện kia.
+
+Một \textbf{đường đi nhân quả} là dãy cạnh $e_1 \prec e_2 \prec \dots \prec e_k$, tức có dấu thời gian không giảm. Ràng buộc thời gian giúp loại bỏ phụ thuộc giả: nếu tiến trình $p$ đọc tệp $f$ \emph{trước} khi mã độc ghi vào $f$, thì $p$ không chịu ảnh hưởng của lần ghi đó, dù trên đồ thị vẫn có đường nối. Chỉ duyệt theo đường đi nhân quả -- khi lần ngược (backward tracing) tìm nguồn gốc cũng như khi lần xuôi (forward tracing) đánh giá phạm vi ảnh hưởng -- là cách cơ bản để hạn chế \emph{bùng nổ phụ thuộc} (dependency explosion), hiện tượng các tiến trình dùng chung như \texttt{explorer.exe}, \texttt{svchost.exe} khiến gần như mọi nút đều nối được với nhau \cite{li2021provenance}.
+
+\paragraph{c) Ví dụ minh họa}
+Hình~\ref{fig:provenance-example} là một đồ thị phả hệ mẫu trong khảo sát của Li và cộng sự \cite{li2021provenance}. Hình chữ nhật biểu diễn tiến trình, hình elip là tệp tin, hình thoi là điểm cuối mạng; các nút và cạnh màu đỏ nét đứt thuộc về cuộc tấn công, nhãn cạnh ghi thứ tự và thao tác. Chuỗi tấn công diễn ra như sau:
+
+\begin{enumerate}[label=(\arabic*), start=0]
+    \item Kẻ tấn công kết nối tới trình duyệt Firefox qua cổng 80 và khai thác lỗ hổng;
+    \item Firefox bị chiếm quyền, tạo và thực thi tệp mã độc \texttt{mozillanightly};
+    \item \texttt{mozillanightly} chạy \texttt{cmd}, từ đó gọi \texttt{dir}, \texttt{tasklist}, \texttt{systeminfo} để thu thập thông tin hệ thống và ghi kết quả vào \texttt{rfeed.dat};
+    \item \texttt{mozillanightly} đọc \texttt{rfeed.dat};
+    \item rồi gửi dữ liệu ra ngoài qua kết nối tới cổng 443;
+    \item \texttt{mozillanightly} tạo và thực thi kịch bản \texttt{burnout.bat};
+    \item[(6)--(8)] \texttt{burnout.bat} lần lượt xóa \texttt{rfeed.dat}, \texttt{mozillanightly} và chính nó để xóa dấu vết.
+\end{enumerate}
+
+Ví dụ này cho thấy giá trị của đồ thị phả hệ. Từng sự kiện riêng lẻ -- trình duyệt tạo tệp, \texttt{cmd} chạy \texttt{tasklist}, một tiến trình kết nối cổng 443 hay xóa tệp -- đều có thể là hoạt động bình thường, và các nút màu đen xung quanh Firefox chính là những hoạt động hợp lệ như vậy. Chỉ khi nối các sự kiện thành chuỗi nhân quả từ (0) đến (8), bản chất tấn công mới lộ rõ. Đồng thời, dù mã độc đã tự xóa ở bước cuối, đồ thị vẫn giữ lại toàn bộ dấu vết để lần ngược về điểm xâm nhập ban đầu.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{misc/provenance_graph.png}
+    \caption{Một đồ thị phả hệ mẫu mô tả cuộc tấn công qua trình duyệt Firefox; các thành phần màu đỏ nét đứt thuộc chuỗi tấn công (nguồn: \cite{li2021provenance}).}
+    \label{fig:provenance-example}
+\end{figure}
+
+\subsubsection{Ma trận MITRE ATT\&CK}
+\label{subsubsec:attack}
+
+MITRE ATT\&CK (Adversarial Tactics, Techniques, and Common Knowledge) là cơ sở tri thức mở về hành vi của kẻ tấn công, được tổng hợp từ các sự cố và báo cáo tình báo mối đe dọa trong thực tế \cite{strom2018attack, mitre_attack}. Tri thức được tổ chức thành ba cấp:
+
+\begin{itemize}
+    \item \textbf{Chiến thuật} (tactic) -- mục tiêu ngắn hạn của kẻ tấn công, trả lời câu hỏi ``tại sao''. Ma trận Enterprise hiện gồm 14 chiến thuật như Initial Access, Execution, Persistence, Privilege Escalation, Defense Evasion, Credential Access, Lateral Movement, Command and Control, Exfiltration, Impact, \ldots
+    \item \textbf{Kỹ thuật} (technique) và \textbf{kỹ thuật con} (sub-technique) -- cách thức cụ thể để đạt được chiến thuật, trả lời câu hỏi ``bằng cách nào'', được định danh bằng mã dạng \texttt{T}\textit{xxxx} và \texttt{T}\textit{xxxx.yyy}. Ví dụ: \texttt{T1055} -- Process Injection, \texttt{T1059.001} -- PowerShell, \texttt{T1105} -- Ingress Tool Transfer, \texttt{T1218.010} -- Regsvr32, \texttt{T1547.001} -- Registry Run Keys / Startup Folder.
+    \item \textbf{Quy trình} (procedure) -- cách hiện thực cụ thể của một kỹ thuật bởi một nhóm tấn công hoặc một họ mã độc nhất định.
+\end{itemize}
+
+Mỗi kỹ thuật trong ATT\&CK đều kèm mô tả, nguồn dữ liệu cần thu thập để phát hiện và các biện pháp giảm thiểu. Nhờ đó ATT\&CK trở thành ``ngôn ngữ chung'' giữa đội tấn công và đội phòng thủ: các luật phát hiện được gắn nhãn kỹ thuật tương ứng, các bộ kiểm thử như Atomic Red Team được tổ chức theo mã kỹ thuật, và độ phủ của một hệ thống phát hiện có thể được đo bằng số kỹ thuật mà nó nhận diện được. Trong khóa luận, ATT\&CK được dùng cho ba mục đích: gắn nhãn kỹ thuật cho các cảnh báo, lựa chọn kịch bản tấn công khi thực nghiệm, và tổng hợp kết quả đánh giá theo từng kỹ thuật.
+
+\subsubsection{Định dạng luật phát hiện Sigma}
+\label{subsubsec:sigma}
+
+Sigma là định dạng mở, độc lập với nền tảng, dùng để mô tả luật phát hiện trên dữ liệu nhật ký \cite{sigmahq}. Nếu YARA là chuẩn chung để mô tả mẫu trên tệp tin và Snort là chuẩn cho lưu lượng mạng, thì Sigma đóng vai trò tương tự đối với nhật ký sự kiện. Một luật Sigma được viết bằng YAML và gồm các thành phần chính sau:
+
+\begin{itemize}
+    \item \textbf{Siêu dữ liệu}: tiêu đề (\texttt{title}), mã định danh (\texttt{id}), trạng thái, mô tả, tác giả, tài liệu tham chiếu.
+    \item \textbf{Nguồn nhật ký} (\texttt{logsource}): xác định loại dữ liệu mà luật áp dụng thông qua bộ ba \texttt{product} / \texttt{category} / \texttt{service}, ví dụ \texttt{product: windows}, \texttt{category: process\_creation}.
+    \item \textbf{Điều kiện phát hiện} (\texttt{detection}): gồm một hoặc nhiều \emph{bộ chọn} (selection) -- mỗi bộ chọn là tập các cặp trường -- giá trị, có thể kèm \emph{bộ biến đổi} (modifier) như \texttt{|contains}, \texttt{|endswith}, \texttt{|startswith}, \texttt{|re}, \texttt{|all} -- và một biểu thức \texttt{condition} kết hợp các bộ chọn bằng các toán tử logic \texttt{and}, \texttt{or}, \texttt{not}, \texttt{1 of}, \texttt{all of}.
+    \item \textbf{Phân loại}: mức nghiêm trọng (\texttt{level}: informational, low, medium, high, critical), các nhãn (\texttt{tags}) ánh xạ tới chiến thuật và kỹ thuật ATT\&CK, cùng danh sách các trường hợp dương tính giả đã biết (\texttt{falsepositives}).
+\end{itemize}
+
+Hình~\ref{fig:sigma-example} là luật \texttt{proc\_creation\_win\_certutil\_download} trong kho SigmaHQ, phát hiện việc lạm dụng \texttt{certutil.exe} để tải tệp từ Internet (kỹ thuật \texttt{T1105}). Phần \texttt{detection} gồm ba bộ chọn:
+
+\begin{itemize}
+    \item \texttt{selection\_img}: tiến trình là \texttt{certutil.exe}, nhận diện qua đường dẫn ảnh (\texttt{Image|endswith}) \emph{hoặc} tên tệp gốc trong thông tin phiên bản (\texttt{OriginalFileName}) -- trường thứ hai giúp phát hiện cả khi kẻ tấn công đổi tên tệp;
+    \item \texttt{selection\_flags}: dòng lệnh chứa một trong các tham số tải tệp \texttt{urlcache}, \texttt{verifyctl} hoặc \texttt{URL};
+    \item \texttt{selection\_http}: dòng lệnh chứa chuỗi \texttt{http}.
+\end{itemize}
+
+Điều kiện \texttt{all of selection\_*} yêu cầu cả ba bộ chọn cùng thỏa. Luật có mức nghiêm trọng \texttt{medium} và được gắn nhãn với hai kỹ thuật ATT\&CK \texttt{T1105} và \texttt{T1027}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{misc/certutil_sigma_crop.png}
+    \caption{Luật Sigma phát hiện hành vi tải tệp bằng \texttt{certutil.exe} (trích dòng 18--40, lược bỏ phần siêu dữ liệu)\protect\footnotemark.}
+    \label{fig:sigma-example}
+\end{figure}
+\footnotetext{Nguồn: \url{https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml}.}
+
+Bản thân luật Sigma không thực thi được; nó cần được chuyển đổi sang ngôn ngữ truy vấn của hệ thống đích như Splunk SPL, Elasticsearch Query DSL hay Microsoft KQL thông qua bộ công cụ pySigma, kết hợp với các ánh xạ trường để chuyển tên trường chuẩn của Sigma sang tên trường thực tế của nguồn dữ liệu. Do được thiết kế cho các nền tảng phân tích tập trung, luồng chuyển đổi này không trực tiếp phù hợp với tác tử chạy trên điểm cuối. Tuy vậy, kho luật SigmaHQ với hàng nghìn luật cho Windows -- phần lớn thuộc các nhóm \texttt{process\_creation}, \texttt{registry\_set}, \texttt{file\_event} và \texttt{network\_connection}, khớp với bốn nhóm sự kiện nêu ở Bảng~\ref{tab:kernel-events} -- là nguồn tri thức phát hiện giá trị đã được cộng đồng kiểm chứng. Các luật này tham chiếu tới sự kiện qua những tên trường chuẩn như \texttt{Image}, \texttt{ParentImage}, \texttt{CommandLine} hay \texttt{TargetObject}, vì vậy muốn áp dụng chúng, dữ liệu thu từ ETW phải được chuẩn hóa về đúng các trường này. Cách khóa luận biên dịch các luật này thành mã thực thi hiệu năng cao bên trong tác tử sẽ được trình bày ở Chương~\ref{chap:phuongphap}.
+
 \subsection{Các kỹ thuật nền tảng}
 
 \section{Các nghiên cứu liên quan}
