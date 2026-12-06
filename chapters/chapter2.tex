@@ -21,7 +21,7 @@ Thuật ngữ \emph{phát hiện và phản ứng tại điểm cuối} (Endpoin
     \item \textbf{Điều tra}: lưu trữ và tái dựng ngữ cảnh của sự cố, hỗ trợ chuyên viên phân tích truy vết nguồn gốc và phạm vi ảnh hưởng của cuộc tấn công.
 \end{itemize}
 
-Về mặt kiến trúc, một giải pháp EDR luôn gồm một \textbf{tác tử} (agent) cài đặt trên từng điểm cuối và thường kèm theo một máy chủ quản trị trung tâm. Căn cứ vào nơi diễn ra quá trình phân tích, có thể phân biệt hai mô hình. Trong \emph{mô hình tập trung} (Hình~\ref{fig:edr-centralized}), tác tử chủ yếu đóng vai trò cảm biến, chuyển gần như toàn bộ dữ liệu thô về máy chủ hoặc nền tảng đám mây để phân tích. Ngược lại, trong \emph{mô hình phát hiện tại tác tử} (agent-side detection), năng lực phân tích và ra quyết định được đặt ngay trên điểm cuối; máy chủ trung tâm, nếu có, chỉ nhận các cảnh báo đã được tổng hợp. Khóa luận theo đuổi mô hình thứ hai, với tác tử được hiện thực dưới dạng một \textbf{dịch vụ Windows} (Windows Service) -- loại tiến trình nền do Service Control Manager quản lý, khởi động cùng hệ điều hành và chạy dưới tài khoản đặc quyền \texttt{LocalSystem} mà không cần người dùng đăng nhập \cite{russinovich2021windows}.
+Về mặt kiến trúc, một giải pháp EDR luôn gồm một \textbf{tác tử} (agent) cài đặt trên từng điểm cuối và thường kèm theo một máy chủ quản trị trung tâm. Căn cứ vào nơi diễn ra quá trình phân tích, có thể phân biệt hai mô hình. Trong \emph{mô hình tập trung} (Hình~\ref{fig:edr-centralized}), tác tử chủ yếu đóng vai trò cảm biến, chuyển gần như toàn bộ dữ liệu thô về máy chủ hoặc nền tảng đám mây để phân tích. Ngược lại, trong \emph{mô hình phát hiện tại tác tử} (agent-side detection), năng lực phân tích và ra quyết định được đặt ngay trên điểm cuối; máy chủ trung tâm, nếu có, chỉ nhận các cảnh báo đã được tổng hợp. Khóa luận theo đuổi mô hình thứ hai, với tác tử được hiện thực dưới dạng một \textbf{Windows Service} -- loại tiến trình nền do Service Control Manager quản lý, khởi động cùng hệ điều hành và chạy dưới tài khoản đặc quyền \texttt{LocalSystem} mà không cần người dùng đăng nhập \cite{russinovich2021windows}.
 
 \subsubsection{Các dạng mối đe dọa nâng cao}
 \label{subsubsec:threats}
@@ -198,6 +198,123 @@ Hình~\ref{fig:sigma-example} là luật \texttt{proc\_creation\_win\_certutil\_
 Bản thân luật Sigma không thực thi được; nó cần được chuyển đổi sang ngôn ngữ truy vấn của hệ thống đích như Splunk SPL, Elasticsearch Query DSL hay Microsoft KQL thông qua bộ công cụ pySigma, kết hợp với các ánh xạ trường để chuyển tên trường chuẩn của Sigma sang tên trường thực tế của nguồn dữ liệu. Do được thiết kế cho các nền tảng phân tích tập trung, luồng chuyển đổi này không trực tiếp phù hợp với tác tử chạy trên điểm cuối. Tuy vậy, kho luật SigmaHQ với hàng nghìn luật cho Windows -- phần lớn thuộc các nhóm \texttt{process\_creation}, \texttt{registry\_set}, \texttt{file\_event} và \texttt{network\_connection}, khớp với bốn nhóm sự kiện nêu ở Bảng~\ref{tab:kernel-events} -- là nguồn tri thức phát hiện giá trị đã được cộng đồng kiểm chứng. Các luật này tham chiếu tới sự kiện qua những tên trường chuẩn như \texttt{Image}, \texttt{ParentImage}, \texttt{CommandLine} hay \texttt{TargetObject}, vì vậy muốn áp dụng chúng, dữ liệu thu từ ETW phải được chuẩn hóa về đúng các trường này. Cách khóa luận biên dịch các luật này thành mã thực thi hiệu năng cao bên trong tác tử sẽ được trình bày ở Chương~\ref{chap:phuongphap}.
 
 \subsection{Các kỹ thuật nền tảng}
+\label{subsec:kythuat}
+
+Mục này trình bày ba nhóm kỹ thuật làm nền cho phương pháp đề xuất: các kỹ thuật tấn công tiêu biểu trên Windows mà tác tử cần phát hiện; thuật toán học máy dùng để phân loại hành vi; và kỹ thuật đóng gói, tối ưu mô hình để suy diễn ngay trên điểm cuối.
+
+\subsubsection{Các kỹ thuật tấn công tiêu biểu trên Windows}
+\label{subsubsec:attack-techniques}
+
+Khóa luận chọn bốn kỹ thuật thuộc hai chiến thuật thường gặp trong các chiến dịch APT và tấn công fileless: \emph{né tránh phòng thủ} (Defense Evasion) với ba biến thể của kỹ thuật chèn mã vào tiến trình, và \emph{duy trì hiện diện} (Persistence) qua khóa Registry. Với mỗi kỹ thuật, phần trình bày tập trung vào hai câu hỏi: kỹ thuật hoạt động ra sao ở mức Windows API, và nó để lại dấu vết gì mà tác tử có thể quan sát được.
+
+\paragraph{a) Chèn mã vào tiến trình (Process Injection)}
+Chèn mã vào tiến trình (\texttt{T1055}) là nhóm kỹ thuật thực thi mã tùy ý trong không gian địa chỉ của một tiến trình khác đang chạy \cite{mitre_t1055}. Kẻ tấn công thu được ba lợi ích: hành vi độc hại diễn ra dưới danh nghĩa một tiến trình hợp lệ, đã được ký số như \texttt{explorer.exe} hay \texttt{svchost.exe}; mã độc kế thừa quyền hạn và các ngoại lệ tường lửa của tiến trình đích; và trong nhiều biến thể, mã độc chỉ tồn tại trong bộ nhớ. Vì vậy, chèn mã là thành phần cốt lõi của phần lớn các cuộc tấn công fileless (Mục~\ref{subsubsec:threats}).
+
+Dù có hàng chục biến thể \cite{hosseini2017injection}, hầu hết đều đi qua bốn bước với các hàm Win32 API tương ứng:
+
+\begin{enumerate}
+    \item \textbf{Mở tiến trình đích} bằng \texttt{OpenProcess} với các quyền thao tác bộ nhớ và tạo luồng (\texttt{PROCESS\_VM\_OPERATION}, \texttt{PROCESS\_VM\_WRITE}, \texttt{PROCESS\_CREATE\_THREAD}), hoặc tự tạo tiến trình đích ở trạng thái treo;
+    \item \textbf{Cấp phát vùng nhớ} trong tiến trình đích bằng \texttt{VirtualAllocEx}, thường với quyền đọc -- ghi -- thực thi;
+    \item \textbf{Ghi mã độc} (shellcode, DLL hoặc cả một ảnh PE) vào vùng nhớ đó bằng \texttt{WriteProcessMemory};
+    \item \textbf{Kích hoạt thực thi}: tạo luồng mới (\texttt{CreateRemoteThread}), xếp hàng một lời gọi thủ tục bất đồng bộ (\texttt{QueueUserAPC}) hoặc sửa ngữ cảnh của một luồng có sẵn (\texttt{SetThreadContext}).
+\end{enumerate}
+
+Các biến thể khác nhau chủ yếu ở bước 1 và bước 4. Ba biến thể dưới đây đại diện cho ba cách kích hoạt khác nhau, đồng thời có mức độ để lại dấu vết giảm dần.
+
+\paragraph{b) Chèn DLL (DLL Injection)}
+Ở dạng cổ điển (\texttt{T1055.001}) \cite{mitre_t1055_001}, mã độc ghi \emph{đường dẫn} tới một tệp DLL độc hại vào bộ nhớ tiến trình đích, rồi gọi \texttt{CreateRemoteThread} với địa chỉ bắt đầu là hàm \texttt{LoadLibraryW} và tham số là đường dẫn vừa ghi. Cách làm này khả thi vì \texttt{kernel32.dll} được nạp tại cùng một địa chỉ cơ sở trong mọi tiến trình của một lần khởi động, nên địa chỉ của \texttt{LoadLibraryW} tính trong tiến trình tấn công cũng hợp lệ trong tiến trình đích. Luồng mới nạp DLL và hệ điều hành tự động gọi hàm khởi tạo \texttt{DllMain} của nó -- từ đây mã độc chạy bên trong tiến trình đích. Biến thể \emph{chèn DLL phản chiếu} (reflective DLL injection) ghi thẳng nội dung DLL vào bộ nhớ và dùng một bộ nạp tự viết thay cho \texttt{LoadLibrary}, nhờ đó không cần tệp trên đĩa và không đi qua cơ chế nạp ảnh của hệ điều hành.
+
+Dạng cổ điển để lại hai dấu vết rõ ràng: (i) một \emph{luồng từ xa} -- luồng được tạo bởi một tiến trình khác với tiến trình chứa nó; và (ii) sự kiện \emph{nạp ảnh} của một DLL không được ký số, thường nằm trong thư mục người dùng như \texttt{\%APPDATA\%} hay \texttt{\%TEMP\%}. Cả hai đều quan sát được qua provider \texttt{Kernel-Process} với sự kiện tạo luồng (mã 3) và nạp ảnh (mã 5). Do sự kiện tạo luồng được ghi trong ngữ cảnh của luồng khởi tạo, việc so sánh mã tiến trình trong tiêu đề sự kiện với mã tiến trình chứa luồng mới cho phép nhận ra luồng từ xa; Sysmon cũng cung cấp một sự kiện riêng cho hành vi này (\texttt{CreateRemoteThread}, mã 8) \cite{ms_sysmon}. Biến thể phản chiếu không sinh sự kiện nạp ảnh nên khó phát hiện hơn, nhưng vẫn cần một luồng từ xa hoặc một trong các cơ chế kích hoạt ở mục d).
+
+\paragraph{c) Rỗng hóa tiến trình (Process Hollowing)}
+Thay vì chèn mã vào một tiến trình đang chạy, kỹ thuật rỗng hóa tiến trình (\texttt{T1055.012}) \cite{mitre_t1055_012} tự tạo một tiến trình hợp lệ rồi thay toàn bộ ``ruột'' của nó bằng mã độc. Quy trình gồm năm bước (Hình~\ref{fig:process-hollowing}):
+
+\begin{enumerate}[label=(\arabic*)]
+    \item Gọi \texttt{CreateProcess} với cờ \texttt{CREATE\_SUSPENDED} để tạo một tiến trình hợp lệ, chẳng hạn \texttt{svchost.exe}, ở trạng thái treo: hệ điều hành đã ánh xạ ảnh thực thi gốc vào bộ nhớ nhưng luồng chính chưa chạy lệnh nào;
+    \item Đọc địa chỉ cơ sở của ảnh từ khối môi trường tiến trình (Process Environment Block -- PEB) và gỡ ánh xạ ảnh gốc bằng \texttt{NtUnmapViewOfSection};
+    \item Cấp phát lại vùng nhớ tại địa chỉ đó bằng \texttt{VirtualAllocEx}, rồi dùng \texttt{WriteProcessMemory} ghi tiêu đề và từng phân đoạn (section) của ảnh PE độc hại;
+    \item Cập nhật trường \texttt{ImageBaseAddress} trong PEB nếu ảnh mới nằm ở địa chỉ khác, đồng thời dùng \texttt{GetThreadContext}/\texttt{SetThreadContext} để trỏ thanh ghi chứa điểm vào của luồng chính (\texttt{RCX} trên x64, \texttt{EAX} trên x86) tới điểm vào của mã độc;
+    \item Gọi \texttt{ResumeThread} để luồng chính bắt đầu chạy -- nhưng là chạy mã độc.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        >=stealth, font=\small,
+        region/.style={draw, text width=4.6cm, minimum height=1.0cm, align=center, inner sep=3pt},
+        good/.style={region, fill=gray!12},
+        bad/.style={region, fill=red!15, draw=red!70!black},
+        lbl/.style={font=\footnotesize, align=center}
+    ]
+        % Trước
+        \node[good] (a1) at (0,0)    {PEB\\\footnotesize \texttt{ImageBaseAddress}};
+        \node[good] (a2) at (0,-1.4) {Ảnh gốc hợp lệ\\\footnotesize \texttt{svchost.exe}};
+        \node[good] (a3) at (0,-2.8) {Luồng chính (đang treo)\\\footnotesize \texttt{RCX} $\rightarrow$ điểm vào gốc};
+        \draw[thick, rounded corners] (-2.75,0.75) rectangle (2.75,-3.55);
+        \node[lbl, above] at (0,0.8) {\textbf{Trước}: sau bước (1)\\ \texttt{CreateProcess(CREATE\_SUSPENDED)}};
+        % Sau
+        \node[bad] (b1) at (8.3,0)    {PEB\\\footnotesize \texttt{ImageBaseAddress} mới};
+        \node[bad] (b2) at (8.3,-1.4) {Ảnh PE độc hại\\\footnotesize ghi đè tại \texttt{ImageBase}};
+        \node[bad] (b3) at (8.3,-2.8) {Luồng chính (đang treo)\\\footnotesize \texttt{RCX} $\rightarrow$ điểm vào mã độc};
+        \draw[thick, rounded corners, red!70!black] (5.55,0.75) rectangle (11.05,-3.55);
+        \node[lbl, above] at (8.3,0.8) {\textbf{Sau}: trước bước (5)\\ \texttt{ResumeThread} $\Rightarrow$ chạy mã độc};
+        % Các bước biến đổi
+        \draw[->, thick] (a1.east) -- node[lbl, above] {(4) cập nhật} (b1.west);
+        \draw[->, thick] (a2.east) -- node[lbl, above] {(2) gỡ ánh xạ}
+                                      node[lbl, below] {(3) ghi ảnh mới} (b2.west);
+        \draw[->, thick] (a3.east) -- node[lbl, above] {(4) sửa ngữ cảnh} (b3.west);
+    \end{tikzpicture}
+    \caption{Các bước của kỹ thuật rỗng hóa tiến trình: không gian địa chỉ của một tiến trình hợp lệ bị thay thế bằng mã độc trước khi luồng chính được chạy.}
+    \label{fig:process-hollowing}
+\end{figure}
+
+Kết quả là trong danh sách tiến trình, tên, đường dẫn, chữ ký số và tiến trình cha đều hợp lệ, nhưng toàn bộ mã đang chạy là của kẻ tấn công. Mọi phương pháp chỉ dựa vào định danh tệp thực thi đều bị qua mặt. Sự kiện tạo tiến trình trông hoàn toàn bình thường, nên việc phát hiện phải dựa vào \emph{ngữ cảnh}: (i) quan hệ cha -- con bất thường -- một \texttt{svchost.exe} hợp lệ luôn do \texttt{services.exe} khởi chạy kèm tham số \texttt{-k}, còn một \texttt{svchost.exe} do \texttt{winword.exe} hay \texttt{powershell.exe} sinh ra là dấu hiệu rất mạnh; (ii) hành vi không khớp với danh tính -- tiến trình mang tên hệ thống nhưng kết nối tới địa chỉ lạ, ghi khóa Run hoặc sinh \texttt{cmd.exe}. Đây chính là loại bất thường mà đồ thị phả hệ và các đặc trưng ngữ cảnh ở Chương~\ref{chap:phuongphap} hướng tới. Phát hiện chắc chắn hơn đòi hỏi so sánh ảnh trong bộ nhớ với tệp trên đĩa, vốn thuộc lĩnh vực quét bộ nhớ và nằm ngoài phạm vi của luồng sự kiện ETW.
+
+\paragraph{d) Chiếm quyền luồng (Thread Execution Hijacking)}
+Kỹ thuật chiếm quyền luồng (\texttt{T1055.003}) \cite{mitre_t1055_003} cũng sửa ngữ cảnh luồng như rỗng hóa tiến trình, nhưng áp dụng lên một luồng \emph{đang chạy} của tiến trình có sẵn và không tạo thêm luồng hay tiến trình nào. Kẻ tấn công dùng \texttt{OpenThread} và \texttt{SuspendThread} để treo một luồng của tiến trình đích, ghi shellcode bằng \texttt{VirtualAllocEx} và \texttt{WriteProcessMemory}, đọc ngữ cảnh luồng bằng \texttt{GetThreadContext}, sửa con trỏ lệnh (\texttt{RIP} trên x64, \texttt{EIP} trên x86) trỏ tới shellcode, ghi lại bằng \texttt{SetThreadContext} rồi gọi \texttt{ResumeThread}. Shellcode thường lưu và khôi phục trạng thái thanh ghi để luồng gốc tiếp tục chạy bình thường sau khi mã độc hoàn tất, khiến tiến trình đích không bị treo hay sập và người dùng không nhận ra điều gì.
+
+Vì né được \texttt{CreateRemoteThread} -- lời gọi bị giám sát nhiều nhất -- kỹ thuật này không sinh ra sự kiện tạo luồng từ xa. Các thao tác ghi bộ nhớ và sửa ngữ cảnh luồng giữa hai tiến trình chỉ được ghi nhận bởi provider \texttt{Microsoft-Windows-Threat-Intelligence}, vốn chỉ cấp cho các tiến trình chống mã độc được bảo vệ (Protected Process Light -- PPL) có chứng chỉ do Microsoft cấp \cite{russinovich2021windows}. Với một tác tử không có đặc quyền này, dấu vết khả dụng chỉ còn là \emph{hệ quả hành vi}: tiến trình đích đột nhiên sinh tiến trình con, mở kết nối mạng hoặc ghi Registry trái với thói quen của nó. Đây là minh chứng rõ nhất cho giới hạn của việc so khớp từng sự kiện đơn lẻ, và là lý do khóa luận kết hợp luật với mô hình hành vi và đồ thị phả hệ.
+
+\paragraph{e) Duy trì hiện diện qua khóa Registry Run}
+Sau khi xâm nhập, kẻ tấn công cần bảo đảm mã độc tiếp tục chạy sau khi máy khởi động lại hoặc người dùng đăng xuất. Cách đơn giản và phổ biến nhất là ghi vào các khóa Run của Registry (\texttt{T1547.001}) \cite{mitre_t1547_001, ms_runkeys}:
+
+\begin{itemize}
+    \item \texttt{HKCU\textbackslash Software\textbackslash Microsoft\textbackslash Windows\textbackslash CurrentVersion\textbackslash Run} và \texttt{\textbackslash RunOnce}: thực thi khi người dùng hiện tại đăng nhập, \emph{không cần quyền quản trị};
+    \item \texttt{HKLM\textbackslash Software\textbackslash Microsoft\textbackslash Windows\textbackslash CurrentVersion\textbackslash Run} và \texttt{\textbackslash RunOnce}: áp dụng cho mọi người dùng, cần quyền quản trị để ghi.
+\end{itemize}
+
+Mỗi giá trị trong các khóa này là một dòng lệnh; khi người dùng đăng nhập, Windows lần lượt thực thi chúng, riêng các giá trị trong \texttt{RunOnce} bị xóa sau khi được đọc. Kỹ thuật này thường được kết hợp với LOLBins: thay vì trỏ tới một tệp thực thi lạ, giá trị có thể là \texttt{powershell.exe -w hidden -enc <Base64>} hoặc một lời gọi \texttt{mshta.exe}, \texttt{rundll32.exe} tới tài nguyên từ xa, nhờ đó toàn bộ mã độc nằm ngay trong Registry mà không cần tệp trên đĩa. Ngoài khóa Run, Windows còn nhiều điểm tự khởi chạy khác như khóa \texttt{Winlogon}, dịch vụ hay tác vụ định thời; khóa luận chọn khóa Run làm đại diện vì đây là cơ chế bị lạm dụng phổ biến nhất.
+
+Kỹ thuật này để lại dấu vết trực tiếp qua sự kiện đặt giá trị của provider \texttt{Kernel-Registry} (mã 5, Bảng~\ref{tab:kernel-events}) trên các đường dẫn khóa nói trên. Tuy nhiên, trình cài đặt phần mềm hợp lệ cũng thường xuyên ghi khóa Run, nên cần xét thêm ngữ cảnh: tiến trình nào thực hiện thao tác ghi (một trình cài đặt có chữ ký số, hay \texttt{powershell.exe}, hay một tệp vừa được tải về), và nội dung giá trị trỏ tới đâu (\texttt{Program Files}, hay \texttt{\%APPDATA\%}, \texttt{\%TEMP\%}, hay một trình thông dịch kịch bản). Trên đồ thị phả hệ, kỹ thuật này tạo ra đúng loại luồng thông tin gián tiếp mà cây tiến trình bỏ sót (Mục~\ref{subsubsec:provenance}): một cạnh ghi từ tiến trình độc hại tới nút khóa Registry, và ở phiên đăng nhập sau, mã độc được khởi chạy lại từ chính khóa đó mà không có quan hệ cha -- con nào với tiến trình ban đầu.
+
+\paragraph{f) Tổng hợp}
+Bảng~\ref{tab:attack-techniques} tóm tắt bốn kỹ thuật theo chuỗi thao tác đặc trưng và dấu vết mà tác tử có thể quan sát qua ETW.
+
+\begin{table}[H]
+    \centering
+    \caption{Các kỹ thuật tấn công tiêu biểu, chuỗi thao tác đặc trưng và dấu vết quan sát được tại tác tử.}
+    \label{tab:attack-techniques}
+    \renewcommand{\arraystretch}{1.25}
+    \footnotesize
+    \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.3cm}|>{\raggedright\arraybackslash}p{2.05cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Kỹ thuật} & \textbf{Mã ATT\&CK} & \textbf{Chuỗi thao tác đặc trưng} & \textbf{Dấu vết quan sát được} \\
+        \hline
+        DLL Injection & \texttt{T1055.001} & \texttt{OpenProcess} $\rightarrow$ \texttt{VirtualAllocEx} $\rightarrow$ \texttt{WriteProcessMemory} $\rightarrow$ \texttt{CreateRemoteThread}\allowbreak\texttt{(LoadLibraryW)} & Luồng từ xa (\texttt{Kernel-Process}, mã 3); nạp DLL không ký số từ thư mục người dùng (mã 5) \\
+        \hline
+        Process Hollowing & \texttt{T1055.012} & \texttt{CreateProcess}\allowbreak\texttt{(SUSPENDED)} $\rightarrow$ \texttt{NtUnmapViewOfSection} $\rightarrow$ \texttt{VirtualAllocEx} $\rightarrow$ \texttt{WriteProcessMemory} $\rightarrow$ \texttt{SetThreadContext} $\rightarrow$ \texttt{ResumeThread} & Tiến trình hệ thống có tiến trình cha hoặc dòng lệnh bất thường; hành vi không khớp với danh tính \\
+        \hline
+        Thread Execution Hijacking & \texttt{T1055.003} & \texttt{OpenThread} $\rightarrow$ \texttt{SuspendThread} $\rightarrow$ \texttt{VirtualAllocEx} $\rightarrow$ \texttt{WriteProcessMemory} $\rightarrow$ \texttt{SetThreadContext} $\rightarrow$ \texttt{ResumeThread} & Không có sự kiện trực tiếp; chỉ có hệ quả hành vi (tiến trình con, kết nối mạng bất thường) \\
+        \hline
+        Registry Run Keys & \texttt{T1547.001} & \texttt{RegSetValueEx} trên \texttt{...\textbackslash CurrentVersion\textbackslash Run} hoặc \texttt{RunOnce} & Đặt giá trị Registry (\texttt{Kernel-Registry}, mã 5); giá trị trỏ tới thư mục tạm hoặc trình thông dịch kịch bản \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+Có thể thấy mức độ quan sát trực tiếp giảm dần từ chèn DLL đến chiếm quyền luồng: kỹ thuật càng tinh vi thì dấu vết trực tiếp càng ít và việc phát hiện càng phải dựa vào ngữ cảnh cùng chuỗi hành vi xung quanh. Nhận xét này định hướng thiết kế của tác tử ở Chương~\ref{chap:phuongphap}: bộ luật đảm nhận các dấu vết trực tiếp và rõ ràng, còn mô hình học máy kết hợp với đồ thị phả hệ đảm nhận các dấu hiệu gián tiếp, phân tán theo thời gian.
+
+% TODO: \subsubsection{Học máy với cây quyết định tăng cường (LightGBM)}
+% TODO: \subsubsection{Triển khai mô hình trên điểm cuối (ONNX, lượng tử hóa INT8, ONNX Runtime)}
 
 \section{Các nghiên cứu liên quan}
 \subsection{Nghiên cứu trong nước}
