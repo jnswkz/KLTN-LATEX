@@ -313,12 +313,56 @@ Bảng~\ref{tab:attack-techniques} tóm tắt bốn kỹ thuật theo chuỗi th
 
 Có thể thấy mức độ quan sát trực tiếp giảm dần từ chèn DLL đến chiếm quyền luồng: kỹ thuật càng tinh vi thì dấu vết trực tiếp càng ít và việc phát hiện càng phải dựa vào ngữ cảnh cùng chuỗi hành vi xung quanh. Nhận xét này định hướng thiết kế của tác tử ở Chương~\ref{chap:phuongphap}: bộ luật đảm nhận các dấu vết trực tiếp và rõ ràng, còn mô hình học máy kết hợp với đồ thị phả hệ đảm nhận các dấu hiệu gián tiếp, phân tán theo thời gian.
 
-% TODO: \subsubsection{Học máy với cây quyết định tăng cường (LightGBM)}
+
+\subsubsection{Học máy trong phân loại hành vi tiến trình}
+\label{subsubsec:ml-process}
+
+Hai tiến trình Firefox có thể có cùng dòng lệnh và cùng tiến trình cha, dù chỉ một tiến trình liên lạc với máy chủ điều khiển. Nếu hai tiến trình có cùng véc-tơ đặc trưng tĩnh, mô hình chỉ dùng véc-tơ này sẽ cho cả hai cùng một điểm. Để phân biệt hành vi sau khi khởi tạo, nhóm xét thêm hoạt động của tiến trình trong từng cửa sổ 30 giây.
+
+\paragraph{a) Phân loại có giám sát bằng LightGBM}
+LightGBM do Ke và cộng sự đề xuất \cite{ke2017lightgbm} thuộc nhóm cây quyết định tăng cường theo gradient. Các cây được xây dựng lần lượt, trong đó mỗi cây mới góp phần giảm sai số của mô hình hiện có. Gọi $h_m$ là cây ở vòng thứ $m$, $\eta$ là tốc độ học và $F_0$ là điểm ban đầu. Điểm tổng hợp sau $M$ vòng được biểu diễn bởi
+
+\begin{equation}
+    F_M(\mathbf{x}) = F_0 + \eta \sum_{m=1}^{M} h_m(\mathbf{x}).
+    \label{eq:lightgbm}
+\end{equation}
+
+LightGBM ưu tiên tách lá đem lại mức giảm hàm mục tiêu lớn nhất. Cơ chế này cho phép kết hợp các điều kiện trên dữ liệu dạng bảng, chẳng hạn như độ dài dòng lệnh và ngữ cảnh cha con. Khi số tiến trình dương ít, cần giới hạn độ sâu, số lá và số mẫu tối thiểu tại lá để hạn chế việc học các trường hợp quá đặc thù.
+
+Trong mô hình LightGBM tĩnh của nhóm, entropy và độ dài dòng lệnh lần lượt chiếm khoảng 54,01\% và 39,81\% tổng độ lợi khi chia nút (Hình~\ref{fig:fd1-do-loi}). Hai thuộc tính này mô tả phân bố byte và kích thước của chuỗi lệnh. Tỷ trọng độ lợi cho biết cây đã dựa vào thuộc tính nào khi phân tách mẫu huấn luyện. Để biết mô hình có phân biệt được các tiến trình cùng ứng dụng hay không, cần kiểm tra riêng các lần chạy Firefox lành tính.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.82\linewidth]{misc/fd1_do_loi_lightgbm.png}
+    \caption{Tỷ trọng độ lợi khi chia nút của các đặc trưng trong mô hình LightGBM tĩnh trên FiveDirections-1. Hình chỉ hiển thị các đặc trưng có độ lợi dương.}
+    \label{fig:fd1-do-loi}
+\end{figure}
+
+\paragraph{b) Phát hiện bất thường từ dữ liệu nền}
+Mạng tự mã hóa (Autoencoder, AE) học cách khôi phục véc-tơ đầu vào từ một biểu diễn có số chiều nhỏ hơn \cite{sakurada2014autoencoder}. Với đầu vào đã biến đổi $\mathbf{z}$ có $d$ thuộc tính và đầu ra tái tạo $\widehat{\mathbf{z}}$, điểm bất thường được tính bằng sai số bình phương trung bình $s_{\mathrm{AE}} = \|\mathbf{z} - \widehat{\mathbf{z}}\|_2^2/d$. Trong khi đó, Isolation Forest (IF) dùng các phép chia ngẫu nhiên để cô lập từng mẫu. Mẫu được cô lập sau ít phép chia thường có điểm bất thường cao hơn \cite{liu2008isolationforest}.
+
+Trong khóa luận, AE và IF học từ chín đặc trưng tĩnh của các mẫu nền. Nhóm dùng nhãn của tập xác thực để chọn cấu hình cho từng phương pháp. Vì điểm số phản ánh mức độ khác biệt so với nền, việc diễn giải một cảnh báo còn phụ thuộc vào ngữ cảnh tiến trình. Một thao tác hợp lệ ít gặp vẫn có thể nhận điểm cao. Ngược lại, hành vi xâm nhập diễn ra trong tiến trình quen thuộc có thể nhận điểm thấp nếu các đặc trưng quan sát được ít thay đổi.
+
+\paragraph{c) Điểm theo cửa sổ và cảnh báo theo tiến trình}
+Chín đặc trưng tĩnh mô tả dòng lệnh và quan hệ cha con nên có cùng giá trị ở mọi cửa sổ của một tiến trình. Bốn đặc trưng động gồm số tiến trình con trực tiếp được tạo trong cửa sổ, tuổi tiến trình tại thời điểm đóng cửa sổ, số luồng mới và tổng số sự kiện mở đối tượng do các luồng trực thuộc phát sinh. Nhánh LightGBM động vì vậy có thể cho các điểm khác nhau ở hai cửa sổ của cùng một tiến trình.
+
+Nhóm cảnh báo một tiến trình nếu ít nhất một cửa sổ của nó có điểm vượt ngưỡng. Theo quy tắc này, nhiều cửa sổ cảnh báo có thể quy về một tiến trình. Do đó, số cảnh báo sai theo cửa sổ và số tiến trình lành tính bị cảnh báo trả lời hai câu hỏi khác nhau khi đánh giá mô hình.
+
 % TODO: \subsubsection{Triển khai mô hình trên điểm cuối (ONNX, lượng tử hóa INT8, ONNX Runtime)}
 
 \section{Các nghiên cứu liên quan}
 \subsection{Nghiên cứu trong nước}
+
+Phạm Trần Tiến Đạt và cộng sự \cite{dat2025provshot} nghiên cứu trường hợp chỉ có ít mẫu huấn luyện. Phương pháp PROVSHOT học biểu diễn từ đồ thị truy vết nguồn gốc và được đánh giá trên StreamSpot, Unicorn và DARPA E3. Khóa luận cũng xét quan hệ giữa các tiến trình, nhưng biểu diễn quan hệ này bằng các thuộc tính của cặp cha con. Mỗi mẫu đầu vào khi đó là một véc-tơ ứng với một tiến trình trong một cửa sổ thời gian.
+
 \subsection{Nghiên cứu ngoài nước}
 
+UNICORN của Han và cộng sự \cite{han2020unicorn} theo dõi sự thay đổi của đồ thị nguồn gốc theo thời gian để phát hiện hoạt động bất thường. MAGIC của Jia và cộng sự \cite{jia2024magic} học biểu diễn đồ thị bằng cách che một phần thông tin rồi huấn luyện mô hình khôi phục phần bị che. MAGIC còn khảo sát ảnh hưởng của từng thành phần và của ngưỡng phát hiện. Từ cách đánh giá này, nhóm đối chiếu nhánh chỉ dùng đặc trưng tĩnh, nhánh chỉ dùng hoạt động trong cửa sổ và phương án kết hợp hai nhánh.
+
+Arp và cộng sự \cite{arp2022dos} chỉ ra rằng mô hình phát hiện xâm nhập có thể học những tương quan tình cờ giữa dữ liệu và nhãn. Trong FiveDirections-1, nếu các mẫu dương đều thuộc Firefox, việc phân biệt Firefox với các ứng dụng khác có thể che khuất sai số giữa các lần chạy của chính Firefox. Saito và Rehmsmeier \cite{saito2015precisionrecall} phân tích cách đọc kết quả khi lớp dương hiếm. Precision cho biết trong các cảnh báo có bao nhiêu phần là mẫu dương, còn Recall cho biết mô hình phát hiện được bao nhiêu phần trong tổng số mẫu dương. Hai tỷ lệ này giúp diễn giải tác động của ngưỡng cảnh báo khi số mẫu nền lớn.
+
 \section{Nhận xét}
-% Khoảng trống nghiên cứu và hướng tiếp cận của khóa luận.
+
+Nhóm chọn LightGBM trên đặc trưng tĩnh làm mô hình chính và dùng AE, IF để đối chiếu với cách học từ dữ liệu nền. Đối với những lần khởi chạy có cùng đặc trưng tĩnh, nhóm khảo sát liệu hoạt động của tiến trình và các luồng trong cửa sổ 30 giây có cung cấp thêm thông tin phân biệt hay không. Việc so sánh dùng cùng phân hoạch theo định danh tiến trình (UUID) để các cửa sổ của một tiến trình luôn thuộc cùng một tập.
+
+Hai phép kiểm tra làm rõ giới hạn của cách chia theo UUID. Thứ nhất, nhóm tính riêng tỷ lệ cảnh báo sai trên các tiến trình Firefox nền để xem mô hình có phân biệt được hành vi trong cùng ứng dụng hay không. Thứ hai, các UUID khác nhau vẫn có thể có chung tổ tiên. Nhóm lần lượt giữ lại từng nhánh phả hệ dương để đánh giá và loại các mẫu cùng nhánh khỏi tập huấn luyện. Phép thử này cho biết kết quả phụ thuộc đến đâu vào những nhánh đã xuất hiện khi học, trong phạm vi máy và kịch bản được quan sát.

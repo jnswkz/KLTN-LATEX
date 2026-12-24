@@ -3,17 +3,91 @@
 
 \section{Phát biểu bài toán}
 
+Trong thực nghiệm FiveDirections-1, nhóm cần nhận diện những tiến trình có dấu hiệu liên quan đến cơ chế duy trì hiện diện qua Firefox. Đầu vào là nhật ký sự kiện của máy được giám sát. Nhóm chia thời gian thành các cửa sổ 30 giây cố định, không chồng lấn. Một sự kiện tại giây Unix $t$ thuộc khoảng $[b,b+30)$ với $b=30\lfloor t/30\rfloor$. Mỗi cặp gồm định danh tiến trình $u$ và cửa sổ có hoạt động hợp lệ tạo thành một mẫu.
+
+Khi cửa sổ đóng, mô hình chấm điểm $s_{u,b}$ từ véc-tơ đặc trưng $\mathbf{x}_{u,b}$. Gọi $B_u$ là tập các cửa sổ của tiến trình $u$ được giữ lại để đánh giá và $\tau$ là ngưỡng cảnh báo. Quyết định tại hai cấp được xác định như sau:
+\begin{equation}
+    \widehat y_{u,b}=\mathbf{1}\{s_{u,b}>\tau\},\qquad
+    \widehat y_u=\mathbf{1}\!\left\{\max_{b\in B_u}s_{u,b}>\tau\right\}.
+    \label{eq:fd1-quyet-dinh}
+\end{equation}
+Một tiến trình có thể phát sinh nhiều cửa sổ vượt ngưỡng nhưng chỉ được tính một lần khi đánh giá theo tiến trình. Nhãn tham chiếu cấp tiến trình cũng lấy giá trị lớn nhất trong các nhãn cửa sổ thuộc $B_u$.
+
 \section{Mô hình/Kiến trúc tổng quan}
-% Có thể chèn hình minh họa:
-% \begin{figure}[H]
-%     \centering
-%     \includegraphics[width=0.8\textwidth]{misc/your_image.pdf}
-%     \caption{Kiến trúc tổng quan của hệ thống.}
-%     \label{fig:kientruc}
-% \end{figure}
+
+Hình~\ref{fig:fd1-quy-trinh} mô tả nhánh học máy của hệ thống. Nhóm ghép sự kiện với tiến trình, gán nhãn cửa sổ và chia dữ liệu theo UUID. Các mô hình sử dụng chung bảng quan sát và cùng một phân hoạch, nhờ đó mỗi lần thay đổi cấu hình huấn luyện đều có thể dùng lại dữ liệu đã xử lý.
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{misc/fd1/04_quy_trinh.png}
+    \caption{Quy trình huấn luyện và kiểm thử trên FiveDirections-1. Hai mô hình LightGBM được đánh giá riêng và cung cấp điểm đầu vào cho Fusion.}
+    \label{fig:fd1-quy-trinh}
+\end{figure}
+
+Nhánh tĩnh dùng thông tin dòng lệnh và ngữ cảnh cha con. Nhánh động quan sát hoạt động của từng tiến trình và các luồng trực thuộc trong cửa sổ. Fusion kết hợp điểm của hai nhánh này. Thực nghiệm cũng đo kết quả của hai mô hình học từ dữ liệu nền để đối chiếu với LightGBM. Phạm vi đánh giá ở đây là các mô hình học máy, trước bước tổng hợp với động cơ luật ở cấp hệ thống.
 
 \section{Chi tiết phương pháp}
-\subsection{Thành phần 1}
-\subsection{Thành phần 2}
+\subsection{Tổ chức nhật ký và ghép sự kiện theo tiến trình}
+
+Một sự kiện có thể chỉ chứa định danh của chủ thể thực hiện thao tác, trong khi thông tin về dòng lệnh hoặc tiến trình cha nằm ở tệp khác. Nhóm đọc từng tệp Avro và ghi các bảng trung gian ở định dạng Parquet, gồm thông tin chủ thể, bộ đếm theo cửa sổ, đối tượng liên quan và cạnh sự kiện. Bước xử lý có thể tiếp tục từ những tệp đã hoàn tất. DuckDB ghép các phần dữ liệu theo UUID trên toàn bộ nhật ký. Nhóm loại những chủ thể có mô tả mâu thuẫn. Khi bổ sung tên cha cho một tiến trình, nhóm kiểm tra thời điểm tạo cha không muộn hơn thời điểm tạo con.
+
+\subsection{Xây dựng mô hình phân loại hành vi tiến trình}
+\subsubsection{Xây dựng nhãn tham chiếu}
+
+Trong đợt thử nghiệm được mô tả ở báo cáo TA5.1~\cite{kudu2019ta5}, nhiều máy Windows cùng hoạt động và các ứng dụng hợp lệ vẫn phát sinh sự kiện trong thời gian diễn ra tấn công. Vì vậy, nhóm chỉ dùng mốc thời gian để khoanh vùng khảo sát. Nhãn dương đòi hỏi bằng chứng ở đúng tiến trình và cửa sổ: tiến trình \texttt{firefox.exe} phải có sự kiện kết nối, gửi hoặc ghi gắn với đối tượng mạng có địa chỉ và cổng đích khớp chỉ báo máy chủ điều khiển (C2). Cặp $(u,b)$ cũng phải xuất hiện trong bảng tiến trình hợp lệ. Sự kiện nạp \texttt{dbgstat.dll} qua luồng của tiến trình trong cùng cửa sổ cung cấp bằng chứng bổ trợ.
+
+Nhóm lấy mẫu nền trước 0 giờ ngày 16/05/2019 theo giờ New York, loại ngày 09 và 10/05, các UUID Firefox có chỉ báo C2 và các UUID của \texttt{tester.exe}. Các mẫu còn lại trong giai đoạn này được giả định lành tính. Ngoài giai đoạn nền, một tiến trình bị xâm nhập vẫn có thể hoạt động qua nhiều cửa sổ giữa hai lần liên lạc C2. Nhóm loại các cửa sổ chưa đủ bằng chứng khỏi phép đánh giá. Để tránh học lại quy tắc tạo nhãn, đầu vào của mô hình loại bỏ địa chỉ mạng, cổng, số kết nối, cờ chỉ báo, UUID và thời gian tuyệt đối.
+
+\subsubsection{Trích xuất đặc trưng}
+
+Bảng~\ref{tab:fd1-dac-trung} liệt kê các thuộc tính theo thứ tự đầu vào của Fusion. Chín thuộc tính đầu mô tả tiến trình khi khởi tạo. Bốn thuộc tính sau được cập nhật tại thời điểm đóng cửa sổ.
+\begin{table}[htbp]
+    \centering
+    \caption{Các nhóm đặc trưng của một cặp tiến trình và cửa sổ. Chỉ số bắt đầu từ 0.}
+    \label{tab:fd1-dac-trung}
+    \begin{tabularx}{\linewidth}{l c X}
+    \hline
+    Nhóm & Vị trí & Thuộc tính theo thứ tự đầu vào \\
+    \hline
+    Dòng lệnh & 0--4 & Độ dài theo byte, entropy Shannon, cờ tham số mã hóa, cờ tải nội dung, số lần xuất hiện từ khóa nghi vấn. \\
+    Ngữ cảnh & 5--8 & Cờ tiến trình thuộc danh sách tiện ích dễ bị lạm dụng, cờ tương ứng của tiến trình cha, cờ cha là trình thông dịch, điểm bất thường của cặp cha con. \\
+    Hoạt động & 9--12 & Số tiến trình con trực tiếp được tạo, tuổi tiến trình (giây), số luồng mới, tổng số sự kiện mở đối tượng của các luồng trực thuộc. \\
+    \hline
+    \end{tabularx}
+\end{table}
+
+Nhóm thay tên và dòng lệnh bị thiếu bằng chuỗi rỗng. Độ dài và entropy được tính trên dãy byte UTF-8 gốc. Nếu $p_j$ là tần suất tương đối của byte $j$, entropy bằng $-\sum_{j:p_j>0}p_j\log_2 p_j$ và được quy ước bằng 0 với chuỗi rỗng. Khi so khớp chuỗi, nhóm chuyển chữ hoa ASCII thành chữ thường. Điểm cha con bằng 0 khi thiếu tên hoặc khi cha thuộc nhóm khởi tạo thông dụng, bằng 0,95 đối với ba cặp đã chỉ định và bằng 0,5 ở các trường hợp còn lại. Giá trị 0 do đó có thể phản ánh việc thiếu thông tin trong nhật ký.
+
+Tuổi tiến trình ở cuối cửa sổ bằng $b+30-\lfloor t_{\mathrm{start}}\rfloor$, với $t_{\mathrm{start}}$ là thời điểm khởi tạo. Trong tập dữ liệu này, bộ đếm mở đối tượng gắn trực tiếp với tiến trình luôn bằng 0. Nhóm ghép UUID của luồng với tiến trình cha rồi cộng các sự kiện \texttt{EVENT\_OPEN} của luồng trong cửa sổ. Phép đếm bao gồm cả sự kiện của những luồng đã được tạo ở cửa sổ trước.
+
+\subsubsection{Huấn luyện và lựa chọn mô hình}
+
+\paragraph{LightGBM tĩnh.}
+Các cửa sổ của cùng một tiến trình có chung véc-tơ tĩnh. Với tiến trình có $n_u$ cửa sổ huấn luyện, nhóm gán cho mỗi cửa sổ trọng số $1/\sqrt{n_u}$ rồi chuẩn hóa các trọng số về trung bình bằng 1. Cách tính này giảm ảnh hưởng của các tiến trình xuất hiện trong nhiều cửa sổ. Nhóm thử bốn cấu hình, huấn luyện tối đa 300 vòng và dừng sớm sau 25 vòng không cải thiện trên tập xác thực. Tiêu chí chọn lần lượt là Recall theo cửa sổ tại ngân sách tỷ lệ dương tính giả (FPR) 0,4\% và Average Precision (AP).
+
+\paragraph{Autoencoder và Isolation Forest.}
+Cả hai phương pháp học từ chín thuộc tính tĩnh của các mẫu nền. Với Autoencoder, nhóm biến đổi độ dài dòng lệnh và số từ khóa theo $\ln(1+x)$, chia mỗi thuộc tính cho phân vị 99,5\% tính trên phần dữ liệu học mạng (mẫu số ít nhất bằng 1), rồi chặn trên tại 4. Khoảng một phần mười UUID nền của tập huấn luyện được dành để theo dõi sai số tái tạo. Isolation Forest dùng thuộc tính gốc và lấy giá trị đối của \texttt{decision\_function} làm điểm bất thường. Nhóm thử ba cấu hình cho mỗi phương pháp và dùng nhãn xác thực để chọn cấu hình.
+
+\paragraph{LightGBM động.}
+Nhóm thử ba cấu hình cây trên mỗi bộ gồm 9, 11, 13 hoặc 4 thuộc tính. Bộ 11 thuộc tính bổ sung số con và tuổi tiến trình vào chín thuộc tính tĩnh. Để kiểm tra ảnh hưởng của phả hệ, nhóm lần theo liên kết cha giữa các UUID dương, gom các tiến trình có cùng tổ tiên tại điểm dừng thành một nhánh. Ngoài phép thử trên phân hoạch đầy đủ, nhóm lần lượt loại từng nhánh chung khỏi huấn luyện rồi đánh giá trên mẫu dương xác thực của nhánh đó cùng toàn bộ nền xác thực. Tiêu chí xếp hạng là F1 cấp tiến trình thấp nhất qua ba phép thử. Cấu hình đứng đầu sử dụng bốn thuộc tính động.
+
+\paragraph{Kết hợp hai nhánh bằng Fusion.}
+Các phương án được đối chiếu gồm ba tỷ lệ trộn điểm, quy tắc đồng thuận, lọc hai bước và học xếp chồng~\cite{wolpert1992stacked}. Để học xếp chồng, nhóm chia tập huấn luyện thành ba phần, đặt mỗi nhánh dương vào một phần riêng và chia nền theo UUID. Ở mỗi lượt, hai LightGBM học trên hai phần và chấm điểm cho phần còn lại. Hồi quy logistic học từ các cặp điểm ngoài mẫu này, với trọng số cân bằng giữa hai lớp và giữa các UUID trong mỗi lớp. Khi loại một nhánh phả hệ, nhóm tạo lại điểm ngoài mẫu từ phần huấn luyện còn lại.
+
+Với $s_S$ và $s_D$ là điểm của LightGBM tĩnh và động, điểm Fusion trước hàm sigmoid có dạng
+\begin{equation}
+    s_F=8{,}394112\,s_S+17{,}703930\,s_D-1{,}468661.
+    \label{eq:fd1-fusion}
+\end{equation}
+Các hệ số trong công thức đã được làm tròn. Vì đây là điểm tuyến tính, $s_F$ có thể nằm ngoài đoạn $[0,1]$.
+
+\subsubsection{Hiệu chỉnh ngưỡng và xuất ONNX}
+
+Gọi $s_{(1)}\leq\cdots\leq s_{(m)}$ là các điểm nền trên tập hiệu chỉnh. Với ngân sách $\alpha=0{,}004$, nhóm lấy $q=s_{(m-\lfloor m\alpha\rfloor)}$ làm mốc. Theo công thức~\eqref{eq:fd1-quyet-dinh}, mẫu bằng ngưỡng được xếp vào lớp âm. Vì thế, có tối đa $\lfloor m\alpha\rfloor$ mẫu nền trên tập hiệu chỉnh vượt mốc.
+
+LightGBM tĩnh, Autoencoder và Isolation Forest sử dụng mốc tính theo cửa sổ. Với LightGBM động, nhóm dịch ngưỡng vào khoảng giữa hai mức điểm kề nhau nếu quyết định phân lớp được bảo toàn. Fusion lấy mốc lớn hơn trong hai mốc tính theo cửa sổ và theo điểm cực đại của từng UUID trước khi dịch ngưỡng. Sự khác biệt giữa các mô hình ở bước kiểm thử vì vậy phản ánh cả cách chấm điểm lẫn cách hiệu chỉnh.
+
+Mỗi mô hình ONNX nhận ma trận \texttt{features} kiểu \texttt{float32} có kích thước $N\times d$, trong đó $N$ là số mẫu và $d$ là số thuộc tính. Đầu ra gồm véc-tơ điểm \texttt{edr\_score} kiểu \texttt{float32} và véc-tơ nhãn \texttt{edr\_label} kiểu \texttt{int64}. Với Fusion, hai nhánh và phép kết hợp được đóng gói vào cùng một đồ thị ONNX. Tệp JSON đi kèm ghi thứ tự thuộc tính, đơn vị và ngưỡng. Các véc-tơ mẫu và đầu ra kỳ vọng được lưu trong tệp TSV để đối chiếu khi suy diễn.
 
 \section{Độ phức tạp và phân tích}
+
+Với danh sách từ khóa cố định, chi phí duyệt dòng lệnh dài $L$ byte tăng theo $O(L)$. Để chấm một véc-tơ bằng $T$ cây có độ sâu tối đa $h$, LightGBM duyệt nhiều nhất $Th$ nút quyết định. Fusion cần duyệt cả hai tập cây rồi kết hợp hai điểm bằng công thức~\eqref{eq:fd1-fusion}. Trong hệ thống thu thập theo cửa sổ, thời gian từ lúc sự kiện xuất hiện đến khi có cảnh báo còn bao gồm thời gian thu thập và chờ đóng cửa sổ. Chương~\ref{chap:thucnghiem} báo cáo riêng thời gian suy diễn trên véc-tơ đã trích xuất.
