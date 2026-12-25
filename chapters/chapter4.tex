@@ -3,11 +3,43 @@
 
 \section{Dữ liệu và môi trường thực nghiệm}
 \subsection{Bộ dữ liệu}
+\label{subsec:dulieu}
+
+% TODO: dữ liệu ETW thu trên máy ảo (benign, Atomic Red Team) cho động cơ luật và toàn tác tử.
+
+\subsubsection{Dữ liệu FiveDirections-1 cho động cơ học máy}
+\label{subsubsec:fd1}
+
+Mô hình học máy (Mục~\ref{sec:dongcoai}) được huấn luyện và kiểm thử trên dữ liệu FiveDirections-1 thuộc đợt diễn tập thứ năm (Engagement 5) của chương trình DARPA Transparent Computing \cite{darpa_e5}. Dữ liệu ghi các sự kiện của máy Windows được giám sát theo mô hình dữ liệu chung (Common Data Model -- CDM) của chương trình, lưu ở định dạng Avro.
+
+\textbf{Ghép sự kiện theo tiến trình.} Một sự kiện có thể chỉ chứa định danh của chủ thể thực hiện thao tác, trong khi dòng lệnh hoặc tiến trình cha nằm ở bản ghi khác. Từng tệp Avro được đọc và ghi thành các bảng trung gian ở định dạng Parquet, gồm thông tin chủ thể, bộ đếm theo cửa sổ, đối tượng liên quan và cạnh sự kiện; nhờ vậy bước xử lý có thể tiếp tục từ những tệp đã hoàn tất. Hệ quản trị cơ sở dữ liệu DuckDB được dùng để ghép các phần dữ liệu theo UUID trên toàn bộ nhật ký. Các chủ thể có mô tả mâu thuẫn bị loại. Khi bổ sung tên tiến trình cha cho một tiến trình, thời điểm tạo tiến trình cha phải không muộn hơn thời điểm tạo tiến trình con. Trong tập dữ liệu này, bộ đếm sự kiện mở đối tượng gắn trực tiếp với tiến trình luôn bằng 0, nên đặc trưng mở đối tượng được tính bằng cách ghép UUID của luồng với tiến trình chứa nó rồi cộng các sự kiện \texttt{EVENT\_OPEN} của luồng.
+
+\textbf{Gán nhãn.} Trong đợt diễn tập, nhiều máy Windows hoạt động đồng thời và các ứng dụng hợp lệ vẫn phát sinh sự kiện trong thời gian tấn công, theo báo cáo diễn biến tấn công đi kèm bộ phát hành \cite{darpa_e5}. Vì vậy, mốc thời gian chỉ được dùng để khoanh vùng khảo sát. Một cặp tiến trình -- cửa sổ $(u,b)$ được gán nhãn dương khi có bằng chứng ở đúng tiến trình và cửa sổ đó: tiến trình \texttt{firefox.exe} có sự kiện kết nối, gửi hoặc ghi gắn với đối tượng mạng có địa chỉ và cổng đích khớp chỉ báo của máy chủ điều khiển (C2), và cặp $(u,b)$ có trong bảng tiến trình hợp lệ. Sự kiện nạp \texttt{dbgstat.dll} qua luồng của tiến trình trong cùng cửa sổ là bằng chứng bổ trợ.
+
+Mẫu nền được lấy trước 0 giờ ngày 16/05/2019 theo giờ miền Đông Hoa Kỳ (UTC$-$4), loại trừ hai ngày 09 và 10/05, các UUID Firefox có chỉ báo C2 và các UUID của tiến trình \texttt{tester.exe}. % TODO(cộng sự): giải thích tester.exe và lý do loại ngày 09--10/05.
+Các mẫu còn lại trong giai đoạn này được giả định là lành tính. Ngoài giai đoạn nền, một tiến trình bị xâm nhập vẫn có thể hoạt động qua nhiều cửa sổ giữa hai lần liên lạc với máy chủ điều khiển; những cửa sổ chưa đủ bằng chứng để gán nhãn bị loại khỏi phép đánh giá. Để mô hình không học lại chính quy tắc gán nhãn, đầu vào của mô hình không chứa địa chỉ mạng, cổng, số kết nối, cờ chỉ báo, UUID và thời gian tuyệt đối.
+
+\textbf{Phân hoạch và các phép kiểm tra.} Dữ liệu được chia theo UUID của tiến trình (Mục~\ref{sec:dongcoai}). Cách chia này có hai giới hạn, được kiểm tra riêng theo khuyến nghị của Arp và cộng sự \cite{arp2022dos}. Thứ nhất, nếu các mẫu dương đều thuộc Firefox, mô hình có thể chỉ học cách phân biệt Firefox với các ứng dụng khác; vì vậy tỷ lệ báo động giả được tính riêng trên các tiến trình Firefox lành tính. Thứ hai, các UUID khác nhau vẫn có thể có chung tổ tiên; vì vậy từng nhánh phả hệ dương lần lượt được giữ lại để đánh giá và các mẫu cùng nhánh bị loại khỏi tập huấn luyện. Phép thử này cho biết kết quả phụ thuộc đến đâu vào những nhánh đã xuất hiện khi học, trong phạm vi máy và kịch bản được quan sát.
+
 \subsection{Cấu hình thực nghiệm}
 
 \section{Độ đo đánh giá}
 
 \section{Kết quả thực nghiệm}
+
+\subsection{Động cơ học máy}
+\label{subsec:kq-ml}
+
+% TODO(cộng sự): bảng kết quả các mô hình (recall tại FPR 0,4%, AP, F1 cấp tiến trình, FPR trên Firefox lành tính, phép thử loại nhánh).
+
+Trong mô hình LightGBM tĩnh, entropy và độ dài dòng lệnh lần lượt chiếm 54,01\% và 39,81\% tổng độ lợi khi chia nút (Hình~\ref{fig:fd1-do-loi}). Hai đặc trưng này mô tả phân bố byte và kích thước của chuỗi lệnh. Tỷ trọng độ lợi chỉ cho biết các cây đã dựa vào đặc trưng nào khi phân tách mẫu huấn luyện; nó không cho biết mô hình có phân biệt được các tiến trình của cùng một ứng dụng hay không, nên điều này được kiểm tra riêng trên các lần chạy Firefox lành tính.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.82\linewidth]{misc/fd1_do_loi_lightgbm.png}
+    \caption{Tỷ trọng độ lợi khi chia nút của các đặc trưng trong mô hình LightGBM tĩnh trên FiveDirections-1. Hình chỉ hiển thị các đặc trưng có độ lợi dương.}
+    \label{fig:fd1-do-loi}
+\end{figure}
 % Có thể chèn bảng kết quả:
 % \begin{table}[H]
 %     \centering

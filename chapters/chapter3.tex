@@ -1,93 +1,466 @@
 \chapter{PHƯƠNG PHÁP ĐỀ XUẤT}
 \label{chap:phuongphap}
 
+Chương này trình bày tác tử phát hiện và phản ứng do khóa luận xây dựng. Mục~\ref{sec:baitoan} phát biểu bài toán và các ràng buộc thiết kế. Mục~\ref{sec:kientruc} mô tả kiến trúc tổng quan và mô hình luồng xử lý. Các mục tiếp theo đi theo đường đi của một sự kiện qua tác tử: thu thập và chuẩn hóa, đồ thị hành vi, động cơ luật, động cơ học máy, hợp nhất quyết định và phản ứng cục bộ.
+
+%==========================================================================
 \section{Phát biểu bài toán}
+\label{sec:baitoan}
 
-Trong thực nghiệm FiveDirections-1, nhóm cần nhận diện những tiến trình có dấu hiệu liên quan đến cơ chế duy trì hiện diện qua Firefox. Đầu vào là nhật ký sự kiện của máy được giám sát. Nhóm chia thời gian thành các cửa sổ 30 giây cố định, không chồng lấn. Một sự kiện tại giây Unix $t$ thuộc khoảng $[b,b+30)$ với $b=30\lfloor t/30\rfloor$. Mỗi cặp gồm định danh tiến trình $u$ và cửa sổ có hoạt động hợp lệ tạo thành một mẫu.
+\subsection{Đầu vào, đơn vị đánh giá và đầu ra}
 
-Khi cửa sổ đóng, mô hình chấm điểm $s_{u,b}$ từ véc-tơ đặc trưng $\mathbf{x}_{u,b}$. Gọi $B_u$ là tập các cửa sổ của tiến trình $u$ được giữ lại để đánh giá và $\tau$ là ngưỡng cảnh báo. Quyết định tại hai cấp được xác định như sau:
+\textbf{Đầu vào} của tác tử là một luồng sự kiện đã chuẩn hóa $e_1, e_2, \ldots$ sinh ra từ các provider ETW của nhân Windows (Mục~\ref{subsubsec:etw}). Mỗi sự kiện $e_t$ là một bản ghi có cấu trúc gồm loại sự kiện $\kappa_t$ (tạo, kết thúc tiến trình; đọc, ghi, xóa, đổi tên tệp; tạo, ghi, xóa khóa Registry; kết nối mạng), thời điểm $\tau_t$, thông tin tiến trình gây ra sự kiện (mã tiến trình, tiến trình cha, tên và đường dẫn ảnh thực thi, dòng lệnh, thời điểm khởi tạo, cờ tiến trình hệ thống, cờ đặc quyền nâng cao) và đối tượng chịu tác động $o_t$ (đường dẫn tệp, khóa Registry hoặc địa chỉ đích).
+
+\textbf{Đơn vị đánh giá} là tiến trình. Windows tái sử dụng mã tiến trình (PID) sau khi tiến trình kết thúc, nên PID không đủ để định danh. Tác tử định danh tiến trình bằng cặp $(\mathit{pid}, \mathit{start\_time})$, trong đó $\mathit{start\_time}$ là thời điểm tiến trình được tạo. Hai tiến trình khác nhau có cùng PID vẫn có thời điểm tạo khác nhau.
+
+Tác tử duy trì một đồ thị hành vi $G_t = (V_t, E_t)$ theo nghĩa của đồ thị phả hệ ở Phương trình~\eqref{eq:provenance-graph}: đỉnh là tiến trình, tệp, khóa Registry hoặc điểm đích mạng; cạnh là quan hệ nhân quả có hướng giữa chúng. Với mỗi sự kiện mới, tác tử cập nhật đồ thị và đưa ra quyết định:
+\begin{equation}
+    f:\; (e_t,\, G_{t-1}) \;\longmapsto\; (G_t,\; S_t,\; \ell_t,\; a_t),
+    \label{eq:bai-toan}
+\end{equation}
+trong đó $S_t \in [0,1]$ là điểm nguy hiểm sau hợp nhất, $\ell_t$ là mức cảnh báo thuộc một trong năm mức \textit{Benign}, \textit{Low}, \textit{Medium}, \textit{High}, \textit{Critical} và $a_t$ là hành động phản ứng áp dụng lên tiến trình gây ra sự kiện (không làm gì, ghi cảnh báo, hoặc kết thúc cây tiến trình). Cách tính $S_t$ và ánh xạ sang $\ell_t$ được trình bày ở Mục~\ref{sec:hopnhat}; cách chọn $a_t$ ở Mục~\ref{sec:phanung}.
+
+\subsection{Ràng buộc thiết kế}
+
+Ba nhận xét ở Mục~\ref{sec:nhanxet} dẫn tới bốn ràng buộc mà tác tử phải thỏa mãn:
+
+\begin{enumerate}[label=(R\arabic*)]
+    \item \textbf{Xử lý tại điểm cuối.} Toàn bộ chuỗi thu thập, phát hiện và phản ứng chạy trên chính điểm cuối, không phụ thuộc kết nối tới máy chủ. Điều này loại trừ các phương pháp cần lưu và phân tích toàn bộ đồ thị hệ thống trên máy chủ riêng như SLEUTH hay HOLMES.
+    \item \textbf{Tách nhận sự kiện khỏi phân tích.} Callback nhận sự kiện của ETW phải trả về nhanh, vì khi bộ đệm của phiên ETW đầy, nhân Windows bỏ sự kiện mới. Bước phân tích, vốn có chi phí thay đổi theo từng sự kiện, phải chạy trên một luồng khác.
+    \item \textbf{Bộ nhớ có giới hạn.} Đồ thị hành vi lớn dần theo thời gian chạy, nên phải có cơ chế loại bỏ phần không còn cần thiết để giữ bộ nhớ trong giới hạn chấp nhận được trên máy người dùng.
+    \item \textbf{Phản ứng an toàn.} Phản ứng tự động không được kết thúc các tiến trình hệ thống thiết yếu hoặc chính tác tử, và phải có chế độ chỉ ghi nhận để thử nghiệm trên máy thật mà không gây gián đoạn.
+\end{enumerate}
+
+Ngoài bốn ràng buộc trên, nhận xét thứ ba ở Mục~\ref{sec:nhanxet} cho thấy luật và học máy có điểm mạnh bổ sung cho nhau. Vì vậy tác tử kết hợp ba nguồn tín hiệu: luật Sigma, mô hình học máy và mẫu trên đồ thị hành vi.
+
+%==========================================================================
+\section{Kiến trúc tổng quan của tác tử}
+\label{sec:kientruc}
+
+\subsection{Các thành phần và luồng dữ liệu}
+
+Hình~\ref{fig:agent-dataflow} mô tả đường đi của dữ liệu qua tác tử. Sự kiện thô từ các phiên ETW được \textbf{bộ chuẩn hóa} chuyển thành bản ghi có cấu trúc thống nhất, rồi đi qua \textbf{bộ đệm vòng} sang luồng xử lý. Tại đây mỗi sự kiện được đưa vào \textbf{đồ thị hành vi}, ghi vào cơ sở dữ liệu SQLite, rồi được ba nguồn tín hiệu đánh giá: \textbf{động cơ luật} Sigma biên dịch trước, \textbf{động cơ học máy} và bộ so khớp \textbf{mẫu đồ thị}. \textbf{Bộ hợp nhất quyết định} gộp ba tín hiệu thành điểm $S_t$ và mức $\ell_t$; \textbf{bộ phản ứng cục bộ} chọn hành động và ghi cảnh báo vào kho cảnh báo. \textbf{Bộ cắt tỉa} chạy định kỳ để giới hạn kích thước đồ thị.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        >=stealth, font=\small, node distance=0.55cm and 0.6cm,
+        blk/.style={draw, rounded corners, fill=gray!12, minimum height=0.85cm, minimum width=2.5cm, align=center},
+        sig/.style={draw, rounded corners, fill=blue!8, minimum height=0.85cm, minimum width=2.5cm, align=center},
+        ml/.style={sig, dashed, fill=white},
+        sto/.style={draw, cylinder, shape border rotate=90, aspect=0.25, fill=gray!5, minimum height=1cm, minimum width=1.6cm, align=center, font=\footnotesize},
+        lbl/.style={font=\footnotesize, align=center}
+    ]
+        % Hàng 1: thu thập
+        \node[blk] (etw) {Phiên ETW\\\footnotesize 4 provider nhân};
+        \node[blk, right=of etw] (norm) {Bộ chuẩn hóa};
+        \node[blk, right=of norm] (ring) {Bộ đệm vòng};
+        % Hàng 2: đồ thị
+        \node[blk, below=1.1cm of norm] (graph) {Đồ thị hành vi};
+        \node[sto, right=1.0cm of graph] (db) {SQLite};
+        \node[blk, left=1.0cm of graph] (prune) {Bộ cắt tỉa};
+        % Hàng 3: ba tín hiệu
+        \node[ml, below=1.4cm of graph] (ml) {Động cơ học máy\\\footnotesize (Mục~\ref{sec:dongcoai})};
+        \node[sig, left=of ml] (rule) {Động cơ luật\\\footnotesize Sigma biên dịch trước};
+        \node[sig, right=of ml] (pat) {Mẫu đồ thị};
+        % Hàng 4: quyết định
+        \node[blk, below=0.9cm of ml] (fusion) {Hợp nhất quyết định};
+        \node[blk, below=0.55cm of fusion] (resp) {Phản ứng cục bộ};
+        \node[sto, right=1.0cm of resp] (alerts) {Kho\\cảnh báo};
+
+        \draw[->, thick] (etw) -- (norm);
+        \draw[->, thick] (norm) -- (ring);
+        \draw[->, thick] (ring.south) |- ([yshift=0.55cm]graph.north) -- (graph.north);
+        \draw[->] (graph) -- (db);
+        \draw[<->, dashed] (graph) -- node[lbl, below] {định kỳ} (prune);
+        \coordinate (bus) at ([yshift=-0.7cm]graph.south);
+        \draw[thick] (graph.south) -- (bus);
+        \draw[->, thick] (bus) -| (rule.north);
+        \draw[->, thick] (bus) -- (ml.north);
+        \draw[->, thick] (bus) -| (pat.north);
+        \draw[->] (rule.south) |- (fusion.west);
+        \draw[->] (ml) -- node[lbl, right] {$S_{ml}$} (fusion);
+        \draw[->] (pat.south) |- (fusion.east);
+        \draw[->, thick] (fusion) -- node[lbl, right] {$S_t,\ \ell_t$} (resp);
+        \draw[->] (resp) -- (alerts);
+        \draw[->, thick, dashed] (resp.west) -- ++(-1.6,0) node[lbl, left] {kết thúc\\cây tiến trình};
+    \end{tikzpicture}
+    \caption{Luồng dữ liệu trong tác tử. Mũi tên đậm là đường đi của từng sự kiện; khối nét đứt là động cơ học máy, trình bày riêng ở Mục~\ref{sec:dongcoai}.}
+    \label{fig:agent-dataflow}
+\end{figure}
+
+Mã nguồn được tổ chức thành bốn kho mã độc lập, mỗi kho có thể biên dịch và kiểm thử riêng (Bảng~\ref{tab:agent-components}). Kho \texttt{edr-agent} đóng vai trò dự án tổng hợp, đưa ba kho còn lại vào cùng một cây biên dịch CMake và bổ sung các thành phần chỉ có ý nghĩa khi ghép lại: hợp nhất quyết định, mẫu đồ thị, phản ứng cục bộ, kho cảnh báo và dịch vụ Windows.
+
+\begin{table}[H]
+    \centering
+    \caption{Các thành phần của tác tử theo kho mã nguồn}
+    \label{tab:agent-components}
+    \footnotesize
+    \begin{tabularx}{\textwidth}{|p{3.3cm}|X|p{1.6cm}|}
+        \hline
+        \textbf{Kho mã nguồn} & \textbf{Thành phần và trách nhiệm} & \textbf{Mục} \\
+        \hline
+        \texttt{etw-telemetry-} \texttt{collector} & Phiên ETW, bộ chuẩn hóa, bộ đệm vòng, đồ thị hành vi, bộ cắt tỉa, lưu trữ SQLite & \ref{sec:thuthap}, \ref{sec:dothi} \\
+        \hline
+        \texttt{rule-engine} & Bộ biên dịch luật Sigma sang C++ (Python) và thư viện đánh giá luật lúc chạy & \ref{sec:dongcoluat} \\
+        \hline
+        \texttt{ai-engine} & Trích xuất đặc trưng và suy diễn mô hình học máy & \ref{sec:dongcoai} \\
+        \hline
+        \texttt{edr-agent} & Hợp nhất quyết định, mẫu đồ thị, phản ứng cục bộ, kho cảnh báo, dịch vụ Windows, gói cài đặt & \ref{sec:hopnhat}--\ref{sec:trienkhai} \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+\subsection{Mô hình luồng xử lý}
+
+Ràng buộc (R2) được hiện thực bằng cách chia công việc thành các luồng có trách nhiệm tách biệt (Hình~\ref{fig:agent-threads}).
+
+\textbf{Luồng phiên ETW.} Mỗi phiên ETW chạy trên một luồng riêng do thư viện krabsetw tạo ra; tác tử mở hai phiên: phiên chính cho bốn provider nhân và phiên ghi vết nhân ở chế độ \textit{system logger} chỉ để lấy dòng lệnh của tiến trình (Mục~\ref{sec:thuthap}). Callback của phiên chính gọi bộ chuẩn hóa ngay trên luồng này, rồi đẩy bản ghi vào bộ đệm vòng. Bộ chuẩn hóa giữ bộ nhớ đệm thông tin tiến trình (tên, đường dẫn, tiến trình cha) và bộ nhớ đệm này chỉ được truy cập từ luồng ETW, nên không cần khóa.
+
+\textbf{Bộ đệm vòng.} Bộ đệm vòng có dung lượng cố định 65\,536 phần tử (giá trị mặc định trong tệp cấu hình), được bảo vệ bằng một khóa và hai biến điều kiện. Nó hấp thụ chênh lệch tốc độ tức thời giữa luồng ETW và luồng xử lý, ví dụ khi một tiến trình ghi hàng loạt tệp trong thời gian ngắn. Khi bộ đệm đầy, lời gọi đẩy sẽ chờ tới khi có chỗ trống thay vì bỏ sự kiện; nếu tình trạng này kéo dài, bộ đệm của phiên ETW sẽ đầy và nhân Windows bỏ sự kiện. Để phát hiện trường hợp đó, tác tử ghi số sự kiện ETW bị mất của phiên vào nhật ký mỗi 60 giây.
+
+\textbf{Luồng xử lý.} Một luồng duy nhất lấy sự kiện ra khỏi bộ đệm vòng và thực hiện tuần tự: cập nhật đồ thị hành vi, thêm sự kiện vào lô ghi SQLite, rồi gọi chuỗi phát hiện (động cơ luật, động cơ học máy, mẫu đồ thị, hợp nhất quyết định, phản ứng cục bộ). Vì chỉ luồng này đọc và ghi đồ thị, đồ thị không cần khóa. Thời gian chờ khi lấy sự kiện được giới hạn ở 200~ms để luồng này vẫn thức dậy định kỳ khi lưu lượng thấp và làm các việc theo chu kỳ: bổ sung dòng lệnh đến muộn (mỗi 200~ms), ghi lô SQLite (mỗi giây), cắt tỉa đồ thị (mỗi 5 giây) và ghi số liệu sức khỏe (mỗi 60 giây).
+
+\textbf{Luồng điều khiển dịch vụ.} Luồng chính của tiến trình nhận lệnh dừng từ trình quản lý dịch vụ Windows; khi dừng, tác tử đóng các phiên ETW, xử lý nốt các sự kiện còn trong bộ đệm vòng và ghi nốt lô SQLite cuối cùng.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        >=stealth, font=\small,
+        lane/.style={draw, rounded corners, fill=gray!6, minimum width=13.6cm, minimum height=1.5cm},
+        tstep/.style={draw, rounded corners, fill=white, minimum height=0.8cm, align=center, font=\footnotesize},
+        lname/.style={font=\footnotesize\bfseries, align=left, anchor=west},
+        lbl/.style={font=\scriptsize, align=left}
+    ]
+        \node[lane] (l1) at (0,3.6) {};
+        \node[lane] (l2) at (0,0) {};
+        \node[lname] at ([xshift=0.15cm]l1.west) {Luồng\\phiên ETW};
+        \node[lname] at ([xshift=0.15cm]l2.west) {Luồng\\xử lý};
+
+        \node[tstep] (cb) at (3,3.6)    {callback ETW};
+        \node[tstep] (nz) at (-0.5,3.6) {chuẩn hóa};
+        \node[tstep, fill=blue!8] (rb) at (-3.6,1.8) {bộ đệm vòng\\65\,536 phần tử};
+
+        \node[tstep] (gi)  at (-3.6,0) {cập nhật\\đồ thị};
+        \node[tstep] (sq)  at (-1.0,0) {ghi lô\\SQLite};
+        \node[tstep] (det) at (1.7,0)  {chuỗi phát hiện\\và phản ứng};
+        \node[tstep] (per) at (4.6,0)  {việc định kỳ\\200\,ms, 1\,s, 5\,s};
+
+        \draw[->] (cb) -- (nz);
+        \draw[->, thick] (nz.west) -| node[lbl, pos=0.3, above] {đẩy (chờ nếu đầy)} (rb.north);
+        \draw[->, thick] (rb.south) -- node[lbl, right] {lấy (chờ tối đa 200\,ms)} (gi.north);
+        \draw[->] (gi) -- (sq);
+        \draw[->] (sq) -- (det);
+        \draw[->] (det) -- (per);
+    \end{tikzpicture}
+    \caption{Mô hình luồng của tác tử: luồng phiên ETW chỉ chuẩn hóa và đẩy sự kiện vào bộ đệm vòng; mọi bước phân tích và mọi truy cập đồ thị diễn ra trên một luồng xử lý duy nhất. Chuỗi phát hiện và phản ứng gồm động cơ luật, động cơ học máy, mẫu đồ thị, hợp nhất quyết định và phản ứng cục bộ.}
+    \label{fig:agent-threads}
+\end{figure}
+
+Thiết kế một luồng xử lý có hai hệ quả. Thứ nhất, các sự kiện được xử lý đúng thứ tự xuất hiện, nên khi một tiến trình được đánh giá, mọi sự kiện trước đó của nó và của tổ tiên nó đã có mặt trên đồ thị. Thứ hai, chi phí của chuỗi phát hiện cộng trực tiếp vào thời gian xử lý mỗi sự kiện, nên động cơ luật phải được tối ưu để chi phí trung bình trên mỗi sự kiện nhỏ (Mục~\ref{sec:dongcoluat}); số đo thực tế được trình bày ở Chương~4.
+
+%==========================================================================
+\section{Thu thập và chuẩn hóa sự kiện ETW}
+\label{sec:thuthap}
+
+Tầng thu thập có ba nhiệm vụ: đăng ký đúng các provider và mã sự kiện cần thiết, chuyển sự kiện thô thành bản ghi có cấu trúc thống nhất, và bổ sung ngữ cảnh tiến trình mà bản thân sự kiện ETW không mang theo.
+
+\subsection{Phiên ETW và lựa chọn sự kiện}
+\label{subsec:etw-session}
+
+Tác tử dùng thư viện krabsetw để mở một phiên ETW thời gian thực và bật bốn provider nhân đã giới thiệu ở Mục~\ref{subsubsec:etw}. Mỗi provider được khởi tạo trực tiếp bằng GUID thay vì bằng tên: hàm khởi tạo theo tên phải duyệt toàn bộ danh mục provider của hệ thống, làm chậm đáng kể bước khởi động. GUID và mặt nạ từ khóa (keyword) được xác minh bằng lệnh \texttt{logman query providers} trên Windows~10. Bảng~\ref{tab:etw-providers} liệt kê cấu hình đăng ký.
+
+\begin{table}[H]
+    \centering
+    \caption{Provider, từ khóa và mã sự kiện được tác tử đăng ký}
+    \label{tab:etw-providers}
+    \footnotesize
+    \begin{tabularx}{\textwidth}{|p{2.7cm}|p{2.5cm}|X|p{1.6cm}|}
+        \hline
+        \textbf{Provider} & \textbf{Từ khóa} & \textbf{Mã sự kiện được giữ} & \textbf{Mặc định} \\
+        \hline
+        Kernel-Process & \texttt{0x10} & 1 (bắt đầu), 2 (kết thúc) & bật \\
+        \hline
+        Kernel-File & \texttt{0x80}, \texttt{0x200}, \texttt{0x400}, \texttt{0x800} & 12 (tạo/mở), 16 (ghi), 26 (xóa), 27 (đổi tên) & bật \\
+        \cline{2-4}
+         & \texttt{0x100} & 15 (đọc) & tắt \\
+        \hline
+        Kernel-Registry & \texttt{0x100}, \texttt{0x200}, \texttt{0x1000}, \texttt{0x2000}, \texttt{0x4000} & 1 (tạo khóa), 2 (mở khóa), 3 (xóa khóa), 5 (ghi giá trị), 6 (xóa giá trị) & bật \\
+        \hline
+        Kernel-Network & \texttt{0x10}, \texttt{0x20} & 12 (kết nối TCP, IPv4), 28 (kết nối TCP, IPv6) & bật \\
+        \hline
+        DNS-Client & \texttt{0x8000\ldots0} & 3008 (truy vấn DNS hoàn tất) & tắt \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+Ba lựa chọn trong bảng cần giải thích. Thứ nhất, sự kiện đọc tệp (mã 15) bị tắt mặc định: mỗi lời gọi đọc tệp sinh một sự kiện, nên khối lượng rất lớn trong khi giá trị phát hiện thấp; người dùng có thể bật lại qua cờ \texttt{trace\_file\_read}. Thứ hai, sự kiện mở khóa Registry (mã 2) không được phát thành sự kiện chuẩn hóa mà chỉ dùng để dựng bảng ánh xạ từ đối tượng khóa sang đường dẫn, vì sự kiện ghi giá trị (mã 5) thường không mang tên khóa. Thứ ba, provider DNS-Client là provider chế độ người dùng, được thêm như một tùy chọn (cờ \texttt{trace\_dns}, tắt mặc định). Sự kiện 3008 được chọn vì nó do thư viện phân giải tên phát ra ngay trong tiến trình gọi, nên mã tiến trình trong phần đầu sự kiện là tiến trình thực sự gây ra truy vấn; các sự kiện ở tầng dịch vụ bộ đệm DNS mang mã tiến trình của \texttt{svchost.exe}.
+
+Ngoài lọc theo từ khóa ở phía nhân, callback còn lọc lại theo mã sự kiện và chỉ giải mã các thuộc tính mà bộ chuẩn hóa thực sự đọc. Giải mã thuộc tính sang chuỗi là bước tốn nhất trên luồng ETW, nên giới hạn này trực tiếp giảm thời gian callback theo ràng buộc (R2). Bộ đệm của phiên được cấu hình 128~KB mỗi bộ đệm, từ 64 đến 512 bộ đệm.
+
+Provider Kernel-Process không có trường dòng lệnh. Tác tử mở thêm một phiên ghi vết nhân thứ hai ở chế độ \textit{system logger} (có từ Windows~8, không chiếm phiên NT Kernel Logger dùng chung của hệ thống), chỉ bật cờ tiến trình; sự kiện tạo tiến trình của phiên này mang dòng lệnh do nhân ghi. Cách ghép dòng lệnh vào sự kiện được trình bày ở Mục~\ref{subsec:enrich}.
+
+\subsection{Chuẩn hóa sự kiện}
+\label{subsec:normalize}
+
+Bộ chuẩn hóa phân loại mỗi sự kiện thô vào một loại sự kiện chuẩn và xác định đối tượng chịu tác động (Bảng~\ref{tab:normalize-map}). Sự kiện không thuộc loại nào bị bỏ ngay, trước khi sinh định danh UUID cho bản ghi.
+
+\begin{table}[H]
+    \centering
+    \caption{Ánh xạ từ sự kiện ETW sang loại sự kiện chuẩn và đối tượng tác động}
+    \label{tab:normalize-map}
+    \footnotesize
+    \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|>{\raggedright\arraybackslash}p{3.9cm}|X|}
+        \hline
+        \textbf{Sự kiện ETW (mã)} & \textbf{Loại chuẩn} & \textbf{Đối tượng tác động} \\
+        \hline
+        Process 1 / 2 & \texttt{ProcessCreate},\newline \texttt{ProcessTerminate} & Tiến trình con (khi tạo) hoặc tiến trình kết thúc \\
+        \hline
+        File 12, 15 & \texttt{FileRead} & Đường dẫn tệp dạng DOS \\
+        File 16 / 26 / 27 & \texttt{FileWrite}, \texttt{FileDelete}, \texttt{FileRename} & Đường dẫn tệp dạng DOS \\
+        \hline
+        Registry 1 / 5 / 3, 6 & \texttt{RegCreateKey}, \texttt{RegSetValue}, \texttt{RegDeleteKey} & Đường dẫn khóa dạng \texttt{HKLM\textbackslash\ldots}, \texttt{HKU\textbackslash\ldots}, kèm tên giá trị nếu có \\
+        \hline
+        Network 12, 28 & \texttt{NetConnect} & Địa chỉ và cổng đích \\
+        \hline
+        DNS-Client 3008 & \texttt{DnsQuery} & Tên miền (chữ thường, bỏ dấu chấm cuối) \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+Sự kiện tạo tệp (mã 12) không có loại chuẩn riêng mà được xếp vào \texttt{FileRead}, vì nó biểu diễn thao tác mở tệp và là sự kiện duy nhất mang tên tệp. Do sự kiện đọc (mã 15) tắt mặc định, \texttt{FileRead} trong cấu hình mặc định thực chất là thao tác tạo hoặc mở tệp.
+
+Phần lớn công việc của bộ chuẩn hóa là khôi phục tên đối tượng, vì nhiều sự kiện nhân chỉ mang con trỏ đối tượng thay vì đường dẫn:
+
+\begin{itemize}
+    \item \textbf{Tệp.} Sự kiện ghi chỉ có con trỏ \texttt{FileObject}. Bộ chuẩn hóa nhớ ánh xạ từ \texttt{FileObject} sang tên tệp khi gặp sự kiện tạo/mở, và tra ánh xạ này cho các sự kiện sau. Đường dẫn dạng thiết bị của nhân (\texttt{\textbackslash Device\textbackslash HarddiskVolume3\textbackslash\ldots}) được đổi sang dạng DOS (\texttt{C:\textbackslash\ldots}) bằng bảng ổ đĩa lấy từ hàm \texttt{QueryDosDevice}, vì luật Sigma viết theo đường dẫn DOS. Sự kiện trên thư mục dữ liệu của chính tác tử (nơi đặt cơ sở dữ liệu SQLite) bị bỏ, để việc ghi cơ sở dữ liệu không tự sinh ra sự kiện mới theo vòng lặp.
+    \item \textbf{Registry.} Đường dẫn khóa được ghép từ tên tương đối và khóa gốc, với khóa gốc tra từ ánh xạ \texttt{KeyObject} đã nhớ. Đường dẫn nhân \texttt{\textbackslash REGISTRY\textbackslash MACHINE} và \texttt{\textbackslash REGISTRY\textbackslash USER} được đổi thành \texttt{HKLM} và \texttt{HKU} để khớp cách viết trong luật. Thao tác có mã trạng thái khác 0 (thất bại) bị bỏ vì không làm thay đổi hệ thống.
+    \item \textbf{Mạng.} Mã tiến trình được lấy từ thuộc tính \texttt{PID} của sự kiện; địa chỉ IPv4 hoặc IPv6 và cổng đích được đổi từ thứ tự byte mạng sang dạng đọc được.
+    \item \textbf{DNS.} Truy vấn lặp lại của cùng tiến trình tới cùng tên miền trong vòng 2 giây bị gộp, để một tiến trình phân giải liên tục không làm ngập luồng sự kiện; truy vấn lặp đều đặn với chu kỳ dài hơn vẫn được ghi nhận.
+\end{itemize}
+
+Hai bảng ánh xạ con trỏ đối tượng được giới hạn 200\,000 mục; khi vượt ngưỡng, bảng bị xóa sạch, chấp nhận mất tên của một số đối tượng đang mở để bộ nhớ không tăng vô hạn khi tác tử chạy nhiều ngày (ràng buộc R3).
+
+\subsection{Làm giàu ngữ cảnh tiến trình}
+\label{subsec:enrich}
+
+Chỉ sự kiện tạo tiến trình mang đầy đủ đường dẫn ảnh thực thi và tiến trình cha; các sự kiện tệp, Registry và mạng chỉ có mã tiến trình. Luật Sigma lại cần các trường như \texttt{Image} hay \texttt{ParentImage} trên mọi sự kiện. Bộ chuẩn hóa vì vậy giữ một bảng phả hệ ánh xạ mã tiến trình sang tên, đường dẫn, tiến trình cha, thời điểm tạo và hai cờ đặc quyền. Bảng được nạp sẵn khi tác tử khởi động bằng cách liệt kê các tiến trình đang chạy, được cập nhật ở mỗi sự kiện tạo tiến trình (ghi đè mục cũ khi PID bị tái sử dụng), và được dùng để điền các trường còn thiếu cho mọi sự kiện khác. Cờ \texttt{is\_system} cho biết tiến trình chạy dưới tài khoản SYSTEM (SID \texttt{S-1-5-18}), xác định bằng cách đọc token của tiến trình; cờ \texttt{token\_elevated} lấy từ sự kiện tạo tiến trình.
+
+Dòng lệnh được lấy từ hai nguồn theo thứ tự ưu tiên:
+
+\begin{enumerate}
+    \item \textbf{Phiên system logger.} Sự kiện tạo tiến trình của phiên này được lưu vào một bộ nhớ đệm, đánh chỉ mục theo $(\mathit{pid}, \mathit{start\_time})$. Hai phiên ETW ghi cùng một lần tạo tiến trình với dấu thời gian lệch nhau nhỏ, nên việc ghép cho phép sai lệch tối đa 2 giây. Nguồn này không phụ thuộc tiến trình còn sống.
+    \item \textbf{Khối môi trường tiến trình (PEB).} Nếu bộ nhớ đệm chưa có, bộ chuẩn hóa đọc dòng lệnh trực tiếp từ PEB trong bộ nhớ của tiến trình. Cách này thất bại với tiến trình sống ngắn đã kết thúc trước khi được đọc, như \texttt{reg.exe} hay \texttt{certutil.exe}.
+\end{enumerate}
+
+Nếu cả hai nguồn đều chưa có, luồng xử lý chờ sự kiện của phiên system logger đến muộn trong tối đa 5 giây và cập nhật dòng lệnh vào bản ghi SQLite theo UUID. Cần lưu ý rằng bản cập nhật muộn này chỉ đi vào cơ sở dữ liệu: chuỗi phát hiện đã chạy trên sự kiện tạo tiến trình tại thời điểm nhận, nên các luật dựa trên \texttt{CommandLine} không thấy dòng lệnh đến muộn.
+
+%==========================================================================
+\section{Đồ thị hành vi và cắt tỉa}
+\label{sec:dothi}
+
+\subsection{Cấu trúc đồ thị}
+
+Đồ thị hành vi $G = (V, E)$ hiện thực mô hình đồ thị phả hệ ở Phương trình~\eqref{eq:provenance-graph}. Mỗi đỉnh $v \in V$ thuộc một trong năm loại thực thể: tiến trình, tệp, khóa Registry, điểm đích mạng (địa chỉ:cổng) và tên miền. Đỉnh lưu khóa định danh, nhãn hiển thị, thời điểm thấy lần đầu và lần cuối, cờ còn sống (với tiến trình) và liên kết tới đỉnh tiến trình cha.
+
+Mỗi cạnh có hướng từ tiến trình chủ thể tới đối tượng, gắn với loại sự kiện. Thay vì lưu một cạnh cho mỗi sự kiện, các sự kiện lặp lại cùng bộ ba (đỉnh nguồn, đỉnh đích, loại sự kiện) được gộp vào một cạnh:
+\begin{equation}
+    e = (u,\, v,\, \kappa,\, t_{\text{first}},\, t_{\text{last}},\, c),
+    \label{eq:edge-aggregate}
+\end{equation}
+trong đó $t_{\text{first}}$, $t_{\text{last}}$ là thời điểm xảy ra lần đầu và lần cuối, $c$ là số lần lặp. Một tiến trình ghi cùng một tệp hàng nghìn lần chỉ tạo một cạnh, nên số cạnh tăng theo số cặp (chủ thể, đối tượng) phân biệt chứ không theo số sự kiện.
+
+Đồ thị được lưu bằng danh sách kề cùng bốn bảng băm: bảng đỉnh theo định danh, bảng đỉnh đối tượng theo cặp (loại, khóa), bảng cạnh theo bộ ba $(u, v, \kappa)$ và bảng ánh xạ PID sang đỉnh tiến trình \textit{hiện hành}. Việc cập nhật đồ thị khi nhận một sự kiện $e_t$ diễn ra như sau:
+
+\begin{enumerate}
+    \item Nếu $e_t$ là \texttt{ProcessCreate}: tạo một đỉnh tiến trình \textbf{mới} cho tiến trình con và cập nhật bảng PID trỏ tới đỉnh này; tìm đỉnh hiện hành của tiến trình cha (tạo mới nếu chưa có), thêm cạnh cha $\rightarrow$ con và ghi liên kết con $\rightarrow$ cha.
+    \item Nếu $e_t$ là \texttt{ProcessTerminate}: đánh dấu đỉnh hiện hành của PID là đã kết thúc. Đỉnh chưa bị xóa ngay mà chờ bộ cắt tỉa.
+    \item Với các loại còn lại: tìm đỉnh hiện hành của tiến trình chủ thể; tìm hoặc tạo đỉnh đối tượng theo (loại, khóa); nếu cạnh $(u, v, \kappa)$ đã tồn tại thì tăng $c$ và cập nhật $t_{\text{last}}$, ngược lại thêm cạnh mới.
+\end{enumerate}
+
+Bước 1 là cách đồ thị xử lý việc tái sử dụng PID: mỗi lần tạo tiến trình sinh một đỉnh riêng, nên hai tiến trình khác nhau có cùng PID là hai đỉnh khác nhau, và các sự kiện sau luôn gắn vào lần tạo gần nhất. Mỗi bước chỉ gồm một số cố định thao tác trên bảng băm, nên chi phí trung bình của một lần cập nhật là $O(1)$, không phụ thuộc kích thước đồ thị. Đây cũng là tính chất cập nhật tăng dần mà UNICORN \cite{han2020unicorn} dựa vào: chỉ tạo đỉnh, cạnh mới và cập nhật đỉnh đích, không duyệt lại đồ thị.
+
+Ngoài cập nhật, đồ thị cung cấp các truy vấn theo liên kết cha cho tầng phân tích: đỉnh cha, độ sâu tới gốc (giới hạn 32 bước), số tiến trình con sinh ra trong một cửa sổ thời gian, và danh sách cây con của một tiến trình theo thứ tự lá trước (giới hạn 4096 tiến trình). Truy vấn cuối được bộ phản ứng dùng để kết thúc tiến trình con trước tiến trình cha (Mục~\ref{sec:phanung}).
+
+\subsection{Cắt tỉa đồ thị}
+
+Nếu không loại bỏ gì, đồ thị chứa mọi tiến trình và mọi đối tượng từng xuất hiện kể từ khi tác tử khởi động. Bộ cắt tỉa chạy trên luồng xử lý mỗi 5 giây, hoặc sớm hơn khi số đỉnh vượt ngưỡng mềm 200\,000. Mỗi chu kỳ gồm hai bước.
+
+\textbf{Thu hồi nhánh đã kết thúc.} Một đỉnh tiến trình bị xóa khi tiến trình đã kết thúc và không còn tiến trình con nào đang sống. Sau đó, mọi đỉnh đối tượng (tệp, khóa, điểm đích mạng, tên miền) không còn được tiến trình nào trong phần còn lại của đồ thị trỏ tới cũng bị xóa. Một tiến trình đã kết thúc nhưng còn con đang sống được giữ lại, để chuỗi tổ tiên của tiến trình con vẫn đầy đủ khi bị đánh giá.
+
+\textbf{Giới hạn đối tượng của tiến trình hệ thống chạy lâu dài.} Các tiến trình như \texttt{explorer.exe}, \texttt{services.exe}, \texttt{svchost.exe}, \texttt{lsass.exe}, \texttt{csrss.exe}, \texttt{wininit.exe}, \texttt{winlogon.exe} sống suốt phiên làm việc và chạm vào rất nhiều tệp, khóa Registry, nên bước thu hồi ở trên không bao giờ giải phóng được đối tượng của chúng. Với mỗi tiến trình thuộc danh sách này có hơn 64 đối tượng kề, bộ cắt tỉa sắp các đối tượng theo $t_{\text{last}}$ và xóa những đối tượng cũ nhất cho tới khi còn 64. Một đối tượng chỉ bị xóa nếu mọi tiến trình trỏ tới nó đều thuộc danh sách trên; đối tượng mà một tiến trình khác cũng dùng được giữ nguyên. Số đối tượng đã xóa được cộng vào bộ đếm \texttt{collapsed} của đỉnh tiến trình. Các tiến trình con của tiến trình hệ thống không bị ảnh hưởng ở bước này.
+
+Xóa đỉnh đòi hỏi dựng lại danh sách kề và các bảng chỉ mục, với chi phí tuyến tính theo kích thước đồ thị tại thời điểm cắt tỉa. Chi phí này phát sinh theo chu kỳ chứ không theo từng sự kiện.
+
+So với cách UNICORN \cite{han2020unicorn} tóm tắt toàn bộ lịch sử bằng bản phác thảo đồ thị có kích thước cố định, cắt tỉa theo vòng đời giữ nguyên cấu trúc chính xác của phần đồ thị quanh các tiến trình đang sống, là phần mà luật, mẫu đồ thị và bộ phản ứng cần truy vấn. Đổi lại có hai giới hạn. Thứ nhất, quan hệ qua một tiến trình đã kết thúc bị mất: nếu tiến trình A ghi một tệp rồi kết thúc, sau đó tiến trình B không có quan hệ với A thực thi tệp đó, đồ thị không còn cạnh nối B với A. Thứ hai, ngưỡng 200\,000 đỉnh chỉ kích hoạt cắt tỉa sớm, không phải giới hạn cứng: nếu phần lớn đỉnh thuộc tiến trình đang sống, đồ thị vẫn có thể lớn hơn ngưỡng. Bộ nhớ thực tế của tác tử được đo ở Chương~4.
+
+\subsection{Lưu trữ sự kiện}
+
+Song song với đồ thị, mọi sự kiện đã chuẩn hóa được ghi vào cơ sở dữ liệu SQLite cục bộ để phục vụ điều tra sau sự cố và làm dữ liệu cho các thử nghiệm phát lại ở Chương~4. Cơ sở dữ liệu dùng chế độ nhật ký ghi trước (WAL) với mức đồng bộ \texttt{NORMAL}. Sự kiện được gom thành lô và ghi trong một giao dịch khi lô đạt 512 sự kiện hoặc sau mỗi giây, thay vì mỗi sự kiện một giao dịch. Mỗi bản ghi được chèn với \texttt{INSERT OR IGNORE} theo UUID, và dòng lệnh đến muộn được cập nhật vào bản ghi theo cùng UUID. Phiên bản hiện tại chưa có cơ chế xóa bản ghi cũ, nên kích thước cơ sở dữ liệu tăng theo thời gian chạy.
+
+\section{Động cơ luật Sigma biên dịch trước}
+\label{sec:dongcoluat}
+% TODO: viết theo KE-HOACH-CHUONG3.md mục 3.5
+
+\section{Động cơ học máy}
+\label{sec:dongcoai}
+
+Động cơ học máy chấm điểm hành vi của từng tiến trình từ các đặc trưng dạng bảng, bổ sung cho động cơ luật ở những trường hợp không có luật khớp. Mô hình được huấn luyện ngoại tuyến bằng Python trên dữ liệu FiveDirections-1 thuộc đợt diễn tập thứ năm của chương trình DARPA Transparent Computing \cite{darpa_e5}, sau đó được xuất sang định dạng ONNX để suy diễn trên tác tử. Cách xử lý và gán nhãn dữ liệu này được trình bày ở Chương~\ref{chap:thucnghiem}. Mục này trình bày đơn vị chấm điểm, các đặc trưng, cách huấn luyện, cách hiệu chỉnh ngưỡng và những đặc trưng tính được trên tác tử.
+
+\subsection{Đơn vị chấm điểm và quyết định}
+\label{subsec:ml-donvi}
+
+Thời gian được chia thành các cửa sổ 30 giây cố định, không chồng lấn: một sự kiện tại giây Unix $t$ thuộc cửa sổ $[b, b+30)$ với $b = 30\lfloor t/30 \rfloor$. Mỗi cặp gồm định danh tiến trình $u$ và một cửa sổ $b$ mà tiến trình có hoạt động tạo thành một mẫu. Khi cửa sổ đóng, mô hình chấm điểm $s_{u,b}$ từ vectơ đặc trưng $\mathbf{x}_{u,b}$. Gọi $B_u$ là tập các cửa sổ của tiến trình $u$ và $\tau$ là ngưỡng cảnh báo; quyết định ở cấp cửa sổ và cấp tiến trình là
 \begin{equation}
     \widehat y_{u,b}=\mathbf{1}\{s_{u,b}>\tau\},\qquad
     \widehat y_u=\mathbf{1}\!\left\{\max_{b\in B_u}s_{u,b}>\tau\right\}.
     \label{eq:fd1-quyet-dinh}
 \end{equation}
-Một tiến trình có thể phát sinh nhiều cửa sổ vượt ngưỡng nhưng chỉ được tính một lần khi đánh giá theo tiến trình. Nhãn tham chiếu cấp tiến trình cũng lấy giá trị lớn nhất trong các nhãn cửa sổ thuộc $B_u$.
+Một tiến trình có nhiều cửa sổ vượt ngưỡng chỉ được tính một lần khi đánh giá theo tiến trình; nhãn tham chiếu cấp tiến trình cũng là giá trị lớn nhất của các nhãn cửa sổ thuộc $B_u$. Vì vậy, số cửa sổ bị cảnh báo sai và số tiến trình lành tính bị cảnh báo là hai độ đo khác nhau, và cả hai được báo cáo ở Chương~\ref{chap:thucnghiem}.
 
-\section{Mô hình/Kiến trúc tổng quan}
+Đơn vị cửa sổ khác với đơn vị sự kiện của bài toán tổng thể ở Mục~\ref{sec:baitoan}. Các đặc trưng tĩnh (Mục~\ref{subsec:ml-dactrung}) chỉ phụ thuộc vào dòng lệnh và quan hệ cha -- con nên có cùng giá trị ở mọi cửa sổ của một tiến trình, và có thể tính ngay khi tiến trình được tạo mà không cần chờ cửa sổ đóng. Chỉ các đặc trưng động mới cần chờ hết cửa sổ.
 
-Hình~\ref{fig:fd1-quy-trinh} mô tả nhánh học máy của hệ thống. Nhóm ghép sự kiện với tiến trình, gán nhãn cửa sổ và chia dữ liệu theo UUID. Các mô hình sử dụng chung bảng quan sát và cùng một phân hoạch, nhờ đó mỗi lần thay đổi cấu hình huấn luyện đều có thể dùng lại dữ liệu đã xử lý.
+\subsection{Quy trình huấn luyện và kiểm thử}
+
+Hình~\ref{fig:fd1-quy-trinh} tóm tắt quy trình. Sự kiện được ghép với tiến trình theo UUID và gom theo cửa sổ, sau đó được gán nhãn và chia thành các tập huấn luyện, xác thực, hiệu chỉnh và kiểm thử theo UUID của tiến trình, để mọi cửa sổ của một tiến trình luôn nằm trong cùng một tập. Tất cả mô hình dùng chung bảng quan sát và cùng một phân hoạch, nên mỗi lần thay đổi cấu hình huấn luyện có thể dùng lại dữ liệu đã xử lý.
+
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=\linewidth]{misc/fd1/04_quy_trinh.png}
-    \caption{Quy trình huấn luyện và kiểm thử trên FiveDirections-1. Hai mô hình LightGBM được đánh giá riêng và cung cấp điểm đầu vào cho Fusion.}
+    \begin{tikzpicture}[
+        >=stealth, font=\small,
+        blk/.style={draw, rounded corners, fill=gray!12, minimum height=1.0cm, text width=3.4cm, align=center},
+        dyn/.style={blk, fill=teal!8},
+        cmp/.style={blk, fill=white, dashed}
+    ]
+        \node[blk] (src) at (0,0) {Nhật ký CDM\\FiveDirections-1};
+        \node[blk] (win) at (4.6,0) {Ghép theo UUID,\\gom cửa sổ 30 giây};
+        \node[blk] (lab) at (9.2,0) {Gán nhãn,\\chia tập theo UUID};
+        \node[cmp] (ae) at (0,-2.2) {AE và IF\\9 đặc trưng tĩnh};
+        \node[blk] (st) at (4.6,-2.2) {LightGBM tĩnh\\9 đặc trưng tĩnh};
+        \node[dyn] (dy) at (9.2,-2.2) {LightGBM động\\4 đặc trưng};
+        \node[dyn] (stk) at (9.2,-4.4) {Mô hình xếp chồng\\(hồi quy logistic)};
+        \node[blk, text width=4.2cm] (cal) at (4.6,-6.2) {Hiệu chỉnh ngưỡng,\\xuất và kiểm thử ONNX};
+        \draw[->, thick] (src) -- (win);
+        \draw[->, thick] (win) -- (lab);
+        \draw[->] (lab.south) -- ++(0,-0.35) -| (ae.north);
+        \draw[->] (lab.south) -- ++(0,-0.35) -| (st.north);
+        \draw[->] (lab.south) -- (dy.north);
+        \draw[->] (st.south) -- (cal.north);
+        \draw[->] (st.south east) -- (stk.west);
+        \draw[->] (dy.south) -- (stk.north);
+        \draw[->] (stk.south) |- (cal.east);
+        \draw[->] (ae.south) |- (cal.west);
+    \end{tikzpicture}
+    \caption{Quy trình huấn luyện và kiểm thử mô hình học máy. LightGBM tĩnh là mô hình chính; LightGBM động cung cấp điểm cho mô hình xếp chồng; AE và IF (nét đứt) chỉ dùng để đối chiếu.}
     \label{fig:fd1-quy-trinh}
 \end{figure}
 
-Nhánh tĩnh dùng thông tin dòng lệnh và ngữ cảnh cha con. Nhánh động quan sát hoạt động của từng tiến trình và các luồng trực thuộc trong cửa sổ. Fusion kết hợp điểm của hai nhánh này. Thực nghiệm cũng đo kết quả của hai mô hình học từ dữ liệu nền để đối chiếu với LightGBM. Phạm vi đánh giá ở đây là các mô hình học máy, trước bước tổng hợp với động cơ luật ở cấp hệ thống.
+Nhánh tĩnh dùng thông tin dòng lệnh và ngữ cảnh cha -- con. Nhánh động quan sát hoạt động của tiến trình và các luồng trực thuộc trong từng cửa sổ. Mô hình xếp chồng kết hợp điểm của hai nhánh. Hai phương pháp học từ dữ liệu nền (AE và IF, Mục~\ref{subsubsec:ml-process}) được đánh giá trên cùng phân hoạch để đối chiếu với LightGBM. Phạm vi của mục này dừng ở điểm số của mô hình; việc kết hợp điểm này với kết quả của động cơ luật và mẫu đồ thị được trình bày ở Mục~\ref{sec:hopnhat}.
 
-\section{Chi tiết phương pháp}
-\subsection{Tổ chức nhật ký và ghép sự kiện theo tiến trình}
+\subsection{Đặc trưng}
+\label{subsec:ml-dactrung}
 
-Một sự kiện có thể chỉ chứa định danh của chủ thể thực hiện thao tác, trong khi thông tin về dòng lệnh hoặc tiến trình cha nằm ở tệp khác. Nhóm đọc từng tệp Avro và ghi các bảng trung gian ở định dạng Parquet, gồm thông tin chủ thể, bộ đếm theo cửa sổ, đối tượng liên quan và cạnh sự kiện. Bước xử lý có thể tiếp tục từ những tệp đã hoàn tất. DuckDB ghép các phần dữ liệu theo UUID trên toàn bộ nhật ký. Nhóm loại những chủ thể có mô tả mâu thuẫn. Khi bổ sung tên cha cho một tiến trình, nhóm kiểm tra thời điểm tạo cha không muộn hơn thời điểm tạo con.
+Bảng~\ref{tab:fd1-dac-trung} liệt kê các đặc trưng theo thứ tự đầu vào của mô hình. Chín đặc trưng đầu mô tả tiến trình tại thời điểm khởi tạo; bốn đặc trưng sau được cập nhật khi cửa sổ đóng.
 
-\subsection{Xây dựng mô hình phân loại hành vi tiến trình}
-\subsubsection{Xây dựng nhãn tham chiếu}
-
-Trong đợt thử nghiệm được mô tả ở báo cáo TA5.1~\cite{kudu2019ta5}, nhiều máy Windows cùng hoạt động và các ứng dụng hợp lệ vẫn phát sinh sự kiện trong thời gian diễn ra tấn công. Vì vậy, nhóm chỉ dùng mốc thời gian để khoanh vùng khảo sát. Nhãn dương đòi hỏi bằng chứng ở đúng tiến trình và cửa sổ: tiến trình \texttt{firefox.exe} phải có sự kiện kết nối, gửi hoặc ghi gắn với đối tượng mạng có địa chỉ và cổng đích khớp chỉ báo máy chủ điều khiển (C2). Cặp $(u,b)$ cũng phải xuất hiện trong bảng tiến trình hợp lệ. Sự kiện nạp \texttt{dbgstat.dll} qua luồng của tiến trình trong cùng cửa sổ cung cấp bằng chứng bổ trợ.
-
-Nhóm lấy mẫu nền trước 0 giờ ngày 16/05/2019 theo giờ New York, loại ngày 09 và 10/05, các UUID Firefox có chỉ báo C2 và các UUID của \texttt{tester.exe}. Các mẫu còn lại trong giai đoạn này được giả định lành tính. Ngoài giai đoạn nền, một tiến trình bị xâm nhập vẫn có thể hoạt động qua nhiều cửa sổ giữa hai lần liên lạc C2. Nhóm loại các cửa sổ chưa đủ bằng chứng khỏi phép đánh giá. Để tránh học lại quy tắc tạo nhãn, đầu vào của mô hình loại bỏ địa chỉ mạng, cổng, số kết nối, cờ chỉ báo, UUID và thời gian tuyệt đối.
-
-\subsubsection{Trích xuất đặc trưng}
-
-Bảng~\ref{tab:fd1-dac-trung} liệt kê các thuộc tính theo thứ tự đầu vào của Fusion. Chín thuộc tính đầu mô tả tiến trình khi khởi tạo. Bốn thuộc tính sau được cập nhật tại thời điểm đóng cửa sổ.
 \begin{table}[htbp]
     \centering
-    \caption{Các nhóm đặc trưng của một cặp tiến trình và cửa sổ. Chỉ số bắt đầu từ 0.}
+    \caption{Các nhóm đặc trưng của một cặp tiến trình -- cửa sổ. Chỉ số bắt đầu từ 0.}
     \label{tab:fd1-dac-trung}
-    \begin{tabularx}{\linewidth}{l c X}
+    \begin{tabularx}{\linewidth}{|l|c|X|}
     \hline
-    Nhóm & Vị trí & Thuộc tính theo thứ tự đầu vào \\
+    \textbf{Nhóm} & \textbf{Vị trí} & \textbf{Đặc trưng theo thứ tự đầu vào} \\
     \hline
     Dòng lệnh & 0--4 & Độ dài theo byte, entropy Shannon, cờ tham số mã hóa, cờ tải nội dung, số lần xuất hiện từ khóa nghi vấn. \\
-    Ngữ cảnh & 5--8 & Cờ tiến trình thuộc danh sách tiện ích dễ bị lạm dụng, cờ tương ứng của tiến trình cha, cờ cha là trình thông dịch, điểm bất thường của cặp cha con. \\
-    Hoạt động & 9--12 & Số tiến trình con trực tiếp được tạo, tuổi tiến trình (giây), số luồng mới, tổng số sự kiện mở đối tượng của các luồng trực thuộc. \\
+    \hline
+    Ngữ cảnh & 5--8 & Cờ tiến trình thuộc danh sách tiện ích dễ bị lạm dụng (LOLBins), cờ tương ứng của tiến trình cha, cờ tiến trình cha là trình thông dịch, điểm bất thường của cặp cha -- con. \\
+    \hline
+    Hoạt động & 9--12 & Số tiến trình con trực tiếp được tạo trong cửa sổ, tuổi tiến trình (giây), số luồng mới, tổng số sự kiện mở đối tượng của các luồng trực thuộc. \\
     \hline
     \end{tabularx}
 \end{table}
 
-Nhóm thay tên và dòng lệnh bị thiếu bằng chuỗi rỗng. Độ dài và entropy được tính trên dãy byte UTF-8 gốc. Nếu $p_j$ là tần suất tương đối của byte $j$, entropy bằng $-\sum_{j:p_j>0}p_j\log_2 p_j$ và được quy ước bằng 0 với chuỗi rỗng. Khi so khớp chuỗi, nhóm chuyển chữ hoa ASCII thành chữ thường. Điểm cha con bằng 0 khi thiếu tên hoặc khi cha thuộc nhóm khởi tạo thông dụng, bằng 0,95 đối với ba cặp đã chỉ định và bằng 0,5 ở các trường hợp còn lại. Giá trị 0 do đó có thể phản ánh việc thiếu thông tin trong nhật ký.
+Tên tiến trình và dòng lệnh bị thiếu được thay bằng chuỗi rỗng. Độ dài và entropy được tính trên dãy byte UTF-8 gốc của dòng lệnh: nếu $p_j$ là tần suất tương đối của byte $j$ thì entropy bằng $-\sum_{j:p_j>0}p_j\log_2 p_j$, và bằng 0 với chuỗi rỗng. Khi so khớp từ khóa và tên tiến trình, chữ hoa ASCII được chuyển thành chữ thường. Điểm bất thường của cặp cha -- con bằng 0 khi thiếu tên hoặc khi tiến trình cha thuộc nhóm tiến trình khởi tạo thông dụng, bằng 0,95 với ba cặp cha -- con được xác định trước, và bằng 0,5 trong các trường hợp còn lại. % TODO(cộng sự): liệt kê ba cặp cha -- con nhận điểm 0,95.
+Do đó, giá trị 0 có thể phản ánh việc nhật ký thiếu thông tin chứ không nhất thiết là cặp cha -- con thông dụng.
 
-Tuổi tiến trình ở cuối cửa sổ bằng $b+30-\lfloor t_{\mathrm{start}}\rfloor$, với $t_{\mathrm{start}}$ là thời điểm khởi tạo. Trong tập dữ liệu này, bộ đếm mở đối tượng gắn trực tiếp với tiến trình luôn bằng 0. Nhóm ghép UUID của luồng với tiến trình cha rồi cộng các sự kiện \texttt{EVENT\_OPEN} của luồng trong cửa sổ. Phép đếm bao gồm cả sự kiện của những luồng đã được tạo ở cửa sổ trước.
+Tuổi tiến trình ở cuối cửa sổ bằng $b + 30 - \lfloor t_{\mathrm{start}} \rfloor$, với $t_{\mathrm{start}}$ là thời điểm tiến trình được tạo. Số sự kiện mở đối tượng được cộng trên mọi luồng thuộc tiến trình có sự kiện trong cửa sổ, kể cả những luồng đã được tạo ở các cửa sổ trước.
 
-\subsubsection{Huấn luyện và lựa chọn mô hình}
+\textbf{Khả năng tính trên tác tử.} Chín đặc trưng tĩnh chỉ cần dòng lệnh, tên tiến trình và tên tiến trình cha, đều có trong sự kiện sau khi được làm giàu (Mục~\ref{subsec:enrich}). Trong bốn đặc trưng động, số tiến trình con và tuổi tiến trình được tính đúng theo định nghĩa ở trên. Hai đặc trưng về luồng thì không có tương đương trực tiếp: tác tử không thu sự kiện tạo luồng và sự kiện mở đối tượng (Mục~\ref{subsec:phamvi}), nên chúng chỉ được tính xấp xỉ từ định danh luồng ghi trong các sự kiện khác (Mục~\ref{subsec:ml-suydien}). Vì vậy, trên tác tử, đầu vào của nhánh tĩnh có cùng định nghĩa với lúc huấn luyện, còn đầu vào của nhánh động và mô hình xếp chồng thì không.
+
+\subsection{Huấn luyện mô hình}
 
 \paragraph{LightGBM tĩnh.}
-Các cửa sổ của cùng một tiến trình có chung véc-tơ tĩnh. Với tiến trình có $n_u$ cửa sổ huấn luyện, nhóm gán cho mỗi cửa sổ trọng số $1/\sqrt{n_u}$ rồi chuẩn hóa các trọng số về trung bình bằng 1. Cách tính này giảm ảnh hưởng của các tiến trình xuất hiện trong nhiều cửa sổ. Nhóm thử bốn cấu hình, huấn luyện tối đa 300 vòng và dừng sớm sau 25 vòng không cải thiện trên tập xác thực. Tiêu chí chọn lần lượt là Recall theo cửa sổ tại ngân sách tỷ lệ dương tính giả (FPR) 0,4\% và Average Precision (AP).
+Các cửa sổ của cùng một tiến trình có chung vectơ tĩnh. Để tiến trình xuất hiện trong nhiều cửa sổ không chi phối mô hình, mỗi cửa sổ của một tiến trình có $n_u$ cửa sổ huấn luyện được gán trọng số $1/\sqrt{n_u}$, sau đó các trọng số được chuẩn hóa về trung bình bằng 1. Bốn cấu hình siêu tham số được thử, mỗi cấu hình huấn luyện tối đa 300 vòng và dừng sớm sau 25 vòng không cải thiện trên tập xác thực. Cấu hình được chọn theo recall cấp cửa sổ tại ngân sách FPR 0,4\%, sau đó theo độ chính xác trung bình (Average Precision -- AP), tức diện tích dưới đường precision -- recall.
 
 \paragraph{Autoencoder và Isolation Forest.}
-Cả hai phương pháp học từ chín thuộc tính tĩnh của các mẫu nền. Với Autoencoder, nhóm biến đổi độ dài dòng lệnh và số từ khóa theo $\ln(1+x)$, chia mỗi thuộc tính cho phân vị 99,5\% tính trên phần dữ liệu học mạng (mẫu số ít nhất bằng 1), rồi chặn trên tại 4. Khoảng một phần mười UUID nền của tập huấn luyện được dành để theo dõi sai số tái tạo. Isolation Forest dùng thuộc tính gốc và lấy giá trị đối của \texttt{decision\_function} làm điểm bất thường. Nhóm thử ba cấu hình cho mỗi phương pháp và dùng nhãn xác thực để chọn cấu hình.
+Cả hai phương pháp học từ chín đặc trưng tĩnh của các mẫu nền. Với AE, độ dài dòng lệnh và số từ khóa được biến đổi theo $\ln(1+x)$; mỗi đặc trưng được chia cho phân vị 99,5\% của nó trên phần dữ liệu dùng để học (nếu phân vị nhỏ hơn 1 thì chia cho 1), rồi chặn trên tại 4. Khoảng một phần mười số UUID nền của tập huấn luyện được giữ lại để theo dõi sai số tái tạo. IF dùng đặc trưng gốc và lấy giá trị đối của \texttt{decision\_function} làm điểm bất thường. Mỗi phương pháp được thử ba cấu hình, và cấu hình được chọn bằng nhãn của tập xác thực.
 
 \paragraph{LightGBM động.}
-Nhóm thử ba cấu hình cây trên mỗi bộ gồm 9, 11, 13 hoặc 4 thuộc tính. Bộ 11 thuộc tính bổ sung số con và tuổi tiến trình vào chín thuộc tính tĩnh. Để kiểm tra ảnh hưởng của phả hệ, nhóm lần theo liên kết cha giữa các UUID dương, gom các tiến trình có cùng tổ tiên tại điểm dừng thành một nhánh. Ngoài phép thử trên phân hoạch đầy đủ, nhóm lần lượt loại từng nhánh chung khỏi huấn luyện rồi đánh giá trên mẫu dương xác thực của nhánh đó cùng toàn bộ nền xác thực. Tiêu chí xếp hạng là F1 cấp tiến trình thấp nhất qua ba phép thử. Cấu hình đứng đầu sử dụng bốn thuộc tính động.
+Ba cấu hình cây được thử trên mỗi bộ đặc trưng gồm 9, 11, 13 hoặc 4 đặc trưng. Bộ 11 đặc trưng bổ sung số tiến trình con và tuổi tiến trình vào chín đặc trưng tĩnh; bộ 4 đặc trưng chỉ gồm các đặc trưng hoạt động. Để kiểm tra mức phụ thuộc vào các nhánh phả hệ đã thấy khi huấn luyện, các tiến trình dương được gom thành nhánh theo tổ tiên chung, lần theo liên kết cha giữa các UUID dương. Ngoài phép thử trên phân hoạch đầy đủ, từng nhánh lần lượt bị loại khỏi tập huấn luyện, và mô hình được đánh giá trên các mẫu dương xác thực của nhánh đó cùng toàn bộ mẫu nền xác thực. Các cấu hình được xếp hạng theo giá trị F1 cấp tiến trình (trung bình điều hòa của precision và recall) thấp nhất qua ba phép thử. Cấu hình được chọn dùng bộ bốn đặc trưng hoạt động; kết quả so sánh được trình bày ở Chương~\ref{chap:thucnghiem}.
 
-\paragraph{Kết hợp hai nhánh bằng Fusion.}
-Các phương án được đối chiếu gồm ba tỷ lệ trộn điểm, quy tắc đồng thuận, lọc hai bước và học xếp chồng~\cite{wolpert1992stacked}. Để học xếp chồng, nhóm chia tập huấn luyện thành ba phần, đặt mỗi nhánh dương vào một phần riêng và chia nền theo UUID. Ở mỗi lượt, hai LightGBM học trên hai phần và chấm điểm cho phần còn lại. Hồi quy logistic học từ các cặp điểm ngoài mẫu này, với trọng số cân bằng giữa hai lớp và giữa các UUID trong mỗi lớp. Khi loại một nhánh phả hệ, nhóm tạo lại điểm ngoài mẫu từ phần huấn luyện còn lại.
-
-Với $s_S$ và $s_D$ là điểm của LightGBM tĩnh và động, điểm Fusion trước hàm sigmoid có dạng
+\paragraph{Mô hình xếp chồng.}
+Các phương án kết hợp hai nhánh được đối chiếu gồm ba tỷ lệ trộn điểm, quy tắc đồng thuận, lọc hai bước và học xếp chồng \cite{wolpert1992stacked}. Với học xếp chồng, tập huấn luyện được chia thành ba phần: mỗi nhánh phả hệ dương nằm trọn trong một phần, mẫu nền được chia theo UUID. Ở mỗi lượt, hai mô hình LightGBM học trên hai phần và chấm điểm phần còn lại. Hồi quy logistic học từ các cặp điểm ngoài mẫu này, với trọng số cân bằng giữa hai lớp và giữa các UUID trong mỗi lớp. Khi một nhánh phả hệ bị loại để kiểm tra, điểm ngoài mẫu được tạo lại từ phần huấn luyện còn lại. Với $s_S$ và $s_D$ là điểm của LightGBM tĩnh và động, điểm của mô hình xếp chồng trước hàm sigmoid là
 \begin{equation}
-    s_F=8{,}394112\,s_S+17{,}703930\,s_D-1{,}468661.
+    s_F = 8{,}394\,s_S + 17{,}704\,s_D - 1{,}469.
     \label{eq:fd1-fusion}
 \end{equation}
-Các hệ số trong công thức đã được làm tròn. Vì đây là điểm tuyến tính, $s_F$ có thể nằm ngoài đoạn $[0,1]$.
+Vì là tổ hợp tuyến tính, $s_F$ có thể nằm ngoài đoạn $[0,1]$.
 
-\subsubsection{Hiệu chỉnh ngưỡng và xuất ONNX}
+\subsection{Hiệu chỉnh ngưỡng và xuất ONNX}
 
-Gọi $s_{(1)}\leq\cdots\leq s_{(m)}$ là các điểm nền trên tập hiệu chỉnh. Với ngân sách $\alpha=0{,}004$, nhóm lấy $q=s_{(m-\lfloor m\alpha\rfloor)}$ làm mốc. Theo công thức~\eqref{eq:fd1-quyet-dinh}, mẫu bằng ngưỡng được xếp vào lớp âm. Vì thế, có tối đa $\lfloor m\alpha\rfloor$ mẫu nền trên tập hiệu chỉnh vượt mốc.
+Gọi $s_{(1)}\leq\cdots\leq s_{(m)}$ là điểm của các mẫu nền trên tập hiệu chỉnh. Với ngân sách dương tính giả $\alpha = 0{,}004$, mốc ngưỡng là $q = s_{(m-\lfloor m\alpha\rfloor)}$. Theo~\eqref{eq:fd1-quyet-dinh}, mẫu có điểm bằng ngưỡng được xếp vào lớp âm, nên trên tập hiệu chỉnh có tối đa $\lfloor m\alpha\rfloor$ mẫu nền vượt mốc.
 
-LightGBM tĩnh, Autoencoder và Isolation Forest sử dụng mốc tính theo cửa sổ. Với LightGBM động, nhóm dịch ngưỡng vào khoảng giữa hai mức điểm kề nhau nếu quyết định phân lớp được bảo toàn. Fusion lấy mốc lớn hơn trong hai mốc tính theo cửa sổ và theo điểm cực đại của từng UUID trước khi dịch ngưỡng. Sự khác biệt giữa các mô hình ở bước kiểm thử vì vậy phản ánh cả cách chấm điểm lẫn cách hiệu chỉnh.
+LightGBM tĩnh, AE và IF dùng mốc tính theo cửa sổ. Với LightGBM động, ngưỡng được dịch vào khoảng giữa hai mức điểm kề nhau nếu việc dịch không làm thay đổi quyết định phân lớp. Mô hình xếp chồng lấy giá trị lớn hơn trong hai mốc, một mốc tính theo cửa sổ và một mốc tính theo điểm cực đại của từng UUID, trước khi dịch ngưỡng. Vì vậy, khác biệt giữa các mô hình ở bước kiểm thử phản ánh cả cách chấm điểm lẫn cách hiệu chỉnh ngưỡng.
 
-Mỗi mô hình ONNX nhận ma trận \texttt{features} kiểu \texttt{float32} có kích thước $N\times d$, trong đó $N$ là số mẫu và $d$ là số thuộc tính. Đầu ra gồm véc-tơ điểm \texttt{edr\_score} kiểu \texttt{float32} và véc-tơ nhãn \texttt{edr\_label} kiểu \texttt{int64}. Với Fusion, hai nhánh và phép kết hợp được đóng gói vào cùng một đồ thị ONNX. Tệp JSON đi kèm ghi thứ tự thuộc tính, đơn vị và ngưỡng. Các véc-tơ mẫu và đầu ra kỳ vọng được lưu trong tệp TSV để đối chiếu khi suy diễn.
+Mỗi mô hình ONNX nhận ma trận \texttt{features} kiểu \texttt{float32} kích thước $N\times d$, với $N$ là số mẫu và $d$ là số đặc trưng, và trả về vectơ điểm \texttt{edr\_score} kiểu \texttt{float32} cùng vectơ nhãn \texttt{edr\_label} kiểu \texttt{int64}. Với mô hình xếp chồng, hai nhánh và phép kết hợp được đóng gói trong cùng một đồ thị ONNX. Mỗi mô hình đi kèm một tệp JSON ghi thứ tự đặc trưng, đơn vị và ngưỡng, cùng một tệp TSV chứa các vectơ mẫu và đầu ra kỳ vọng để đối chiếu kết quả suy diễn sau khi nhúng.
 
-\section{Độ phức tạp và phân tích}
+\subsection{Suy diễn trên tác tử}
+\label{subsec:ml-suydien}
 
-Với danh sách từ khóa cố định, chi phí duyệt dòng lệnh dài $L$ byte tăng theo $O(L)$. Để chấm một véc-tơ bằng $T$ cây có độ sâu tối đa $h$, LightGBM duyệt nhiều nhất $Th$ nút quyết định. Fusion cần duyệt cả hai tập cây rồi kết hợp hai điểm bằng công thức~\eqref{eq:fd1-fusion}. Trong hệ thống thu thập theo cửa sổ, thời gian từ lúc sự kiện xuất hiện đến khi có cảnh báo còn bao gồm thời gian thu thập và chờ đóng cửa sổ. Chương~\ref{chap:thucnghiem} báo cáo riêng thời gian suy diễn trên véc-tơ đã trích xuất.
+Thư viện \texttt{ai-engine} (Bảng~\ref{tab:agent-components}) đảm nhận việc nạp mô hình, tính đặc trưng và suy diễn bằng ONNX Runtime (Mục~\ref{subsubsec:onnx}). Phần này trình bày cách mô hình được đóng gói, nạp, gọi và cách điểm số được chuyển sang bước hợp nhất.
+
+\textbf{Gói mô hình.} Mỗi mô hình được đóng gói thành một thư mục gồm bốn tệp:
+\begin{itemize}
+    \item \texttt{model.onnx}: đồ thị ONNX với đầu vào \texttt{features} và đầu ra \texttt{edr\_score}, \texttt{edr\_label} như mô tả ở trên;
+    \item \texttt{model.json}: tệp đi kèm do bước huấn luyện xuất ra, ghi thứ tự đặc trưng, ngưỡng $\tau$, hồ sơ đặc trưng (\texttt{core9} gồm chín đặc trưng tĩnh, \texttt{full13} gồm cả bốn đặc trưng động) và mã băm SHA-256 của tệp mô hình;
+    \item \texttt{spec.json}: đặc tả phía tác tử, gồm hệ số hiệu chỉnh điểm, quy tắc tính điểm bất thường của cặp cha -- con và độ dài cửa sổ chấm điểm;
+    \item \texttt{parity.tsv}: các vectơ mẫu kèm điểm và nhãn kỳ vọng, dùng trong kiểm thử đơn vị để đối chiếu kết quả suy diễn của tác tử với mô hình gốc.
+\end{itemize}
+Tách \texttt{spec.json} khỏi \texttt{model.json} cho phép điều chỉnh phần phụ thuộc vào tác tử mà không sửa tệp do bước huấn luyện tạo ra. Mỗi gói mô hình được đóng thành một bộ cài đặt riêng; khi khởi động, dịch vụ nạp gói mô hình nằm trong thư mục cài đặt.
+% TODO(Đức, Q2): quy tắc cha -- con trong spec.json hiện chưa được đối chiếu với bộ trích xuất đặc trưng lúc huấn luyện.
+
+\textbf{Nạp và kiểm tra mô hình.} Khi nạp một gói, \texttt{ai-engine} đọc \texttt{model.json} và \texttt{spec.json}, rồi ánh xạ từng tên đặc trưng sang một hàm tính đặc trưng có sẵn trong tác tử. Gói bị từ chối nếu có tên đặc trưng không được hỗ trợ, nếu mô hình dùng đặc trưng cửa sổ mà \texttt{spec.json} không khai báo độ dài cửa sổ, hoặc nếu đồ thị ONNX không có đúng tên đầu vào và đầu ra theo hợp đồng. Cách làm này tránh trường hợp một đặc trưng lạ bị âm thầm điền giá trị 0 và mô hình chạy trên đầu vào sai. Nếu nạp thất bại, lỗi được ghi vào nhật ký dịch vụ và tác tử tiếp tục hoạt động chỉ với động cơ luật và mẫu đồ thị; điểm học máy khi đó được đánh dấu là chưa chấm và không đóng góp vào bước hợp nhất (Mục~\ref{sec:hopnhat}).
+
+\textbf{Cấu hình phiên ONNX Runtime.} Phiên suy diễn được tạo một lần khi nạp mô hình với các tùy chọn sau: một luồng cho song song hóa bên trong toán tử và một luồng giữa các toán tử, tắt vùng nhớ đệm cấp phát trước của CPU, và bật mọi mức tối ưu đồ thị. Lý do là toàn bộ chuỗi phát hiện chạy tuần tự trên một luồng xử lý duy nhất (Mục~\ref{sec:kientruc}) và mỗi lần chỉ chấm một vectơ, nên song song hóa bên trong ONNX Runtime không rút ngắn thời gian xử lý mà chỉ tạo thêm luồng chiếm CPU của máy người dùng; vùng nhớ đệm được tắt để giảm bộ nhớ thường trú của tác tử. Mỗi lần suy diễn, tác tử tạo một tensor kích thước $1\times d$ trỏ thẳng vào vùng nhớ của vectơ đặc trưng, không sao chép dữ liệu, và đọc phần tử đầu tiên của \texttt{edr\_score}.
+
+\textbf{Hai chế độ chấm điểm.} Độ dài cửa sổ trong \texttt{spec.json} quyết định thời điểm chấm điểm:
+\begin{itemize}
+    \item \textbf{Theo sự kiện} (độ dài bằng 0, dùng cho hồ sơ \texttt{core9}): chín đặc trưng tĩnh được tính từ chính sự kiện đang xử lý, và mô hình được gọi ngay trong chuỗi xử lý của sự kiện đó. Mô hình chỉ được gọi khi động cơ luật trả về trạng thái chưa xác định; sự kiện đã được kết luận sạch hoặc nguy hiểm không cần điểm học máy.
+    \item \textbf{Theo cửa sổ} (độ dài 30 giây, dùng cho hồ sơ \texttt{full13}): mọi sự kiện được đưa qua một bộ gom cửa sổ, bộ này giữ trạng thái của từng tiến trình (định danh là cặp PID và thời điểm tạo, để không nhầm khi PID bị tái sử dụng) trong cửa sổ $[b, b+30)$ hiện hành. Khi dấu thời gian của sự kiện vượt qua cuối cửa sổ, mọi tiến trình có hoạt động trong cửa sổ đó được chấm điểm. Nếu tiến trình đã kết thúc trước khi cửa sổ đóng, cảnh báo vẫn được ghi nhưng không thực hiện phản ứng, vì PID có thể đã thuộc về một tiến trình khác.
+\end{itemize}
+Trong chế độ cửa sổ, hai đặc trưng về luồng được tính xấp xỉ: số luồng mới được thay bằng số định danh luồng khác nhau xuất hiện trong các sự kiện của tiến trình trong cửa sổ, và số sự kiện mở đối tượng được thay bằng số sự kiện tệp có định danh luồng. Hai đại lượng này khác về ngữ nghĩa với các sự kiện CDM dùng khi huấn luyện, nên phân phối đầu vào của nhánh động trên tác tử có thể lệch so với dữ liệu huấn luyện. Tệp đi kèm của mô hình xếp chồng cũng đánh dấu mô hình này là thử nghiệm (\texttt{research\_only}).
+
+\textbf{Hiệu chỉnh điểm cho bước hợp nhất.} Điểm thô $r$ của các mô hình có thang đo khác nhau, ví dụ điểm của mô hình xếp chồng trong~\eqref{eq:fd1-fusion} có thể nằm ngoài đoạn $[0,1]$, trong khi bộ hợp nhất (Mục~\ref{sec:hopnhat}) cần điểm $S_{\mathrm{ml}}\in[0,1]$ và coi $S_{\mathrm{ml}}\ge 0{,}7$ là một tín hiệu nghi ngờ. Điểm thô được ánh xạ đơn điệu theo
+\begin{equation}
+    S_{\mathrm{ml}} = \sigma\!\left(\frac{r-\tau}{k} + \operatorname{logit}(0{,}7)\right),
+    \qquad \sigma(z) = \frac{1}{1+e^{-z}},\quad \operatorname{logit}(p) = \ln\frac{p}{1-p},
+    \label{eq:ml-calib}
+\end{equation}
+trong đó $\tau$ là ngưỡng của mô hình và $k>0$ là hệ số co giãn ghi trong \texttt{spec.json}. Khi $r=\tau$ thì $S_{\mathrm{ml}}=0{,}7$, và vì phép ánh xạ đơn điệu tăng nên $r>\tau$ khi và chỉ khi $S_{\mathrm{ml}}>0{,}7$: quyết định phân lớp của mô hình được giữ nguyên khi đưa sang bước hợp nhất. Hệ số $k$ được chọn sao cho trung vị điểm của các mẫu lành tính trong \texttt{parity.tsv} được ánh xạ thành 0,1, tức $k = (\tau - \tilde r_{\mathrm{nền}})/(\operatorname{logit}(0{,}7)-\operatorname{logit}(0{,}1))$ với $\tilde r_{\mathrm{nền}}$ là trung vị đó. Điểm thô $r$ và nhãn của mô hình ($r>\tau$) được ghi kèm vào cảnh báo để phục vụ điều tra.
+
+\section{Hợp nhất quyết định}
+\label{sec:hopnhat}
+% TODO: viết theo KE-HOACH-CHUONG3.md mục 3.7
+
+\section{Phản ứng cục bộ}
+\label{sec:phanung}
+% TODO: viết theo KE-HOACH-CHUONG3.md mục 3.8
+
+\section{Triển khai dạng dịch vụ Windows}
+\label{sec:trienkhai}
+% TODO: viết theo KE-HOACH-CHUONG3.md mục 3.9
+
+\section{Phân tích chi phí xử lý}
+\label{sec:chiphi}
+% TODO: viết theo KE-HOACH-CHUONG3.md mục 3.10 (thu thập, đồ thị, động cơ luật, hợp nhất)
+
+\textbf{Động cơ học máy.} Với danh sách từ khóa cố định, chi phí trích xuất đặc trưng từ một dòng lệnh dài $L$ byte tăng theo $O(L)$. Để chấm một vectơ bằng $T$ cây có độ sâu tối đa $h$, LightGBM duyệt nhiều nhất $T h$ nút quyết định. Mô hình xếp chồng duyệt cả hai tập cây rồi kết hợp hai điểm theo~\eqref{eq:fd1-fusion}. Với các đặc trưng động, thời gian từ lúc sự kiện xuất hiện đến khi có điểm còn gồm thời gian chờ cửa sổ 30 giây đóng; nhánh tĩnh không có thời gian chờ này. Chương~\ref{chap:thucnghiem} báo cáo riêng thời gian suy diễn trên vectơ đã trích xuất.

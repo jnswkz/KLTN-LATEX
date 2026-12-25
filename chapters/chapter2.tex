@@ -5,14 +5,14 @@
 \subsection{Khái niệm liên quan}
 \label{subsec:khainiem}
 
-Mục này trình bày các khái niệm nền tảng được sử dụng xuyên suốt khóa luận, bao gồm: hệ thống phát hiện và phản ứng tại điểm cuối cùng các dạng mối đe dọa mà nó hướng tới; hạ tầng thu thập dữ liệu giám sát trên Windows; mô hình đồ thị phả hệ tiến trình dùng để biểu diễn quan hệ nhân quả giữa các sự kiện; và hai nguồn tri thức chuẩn hóa về hành vi tấn công là ma trận MITRE ATT\&CK và định dạng luật Sigma.
+Các khái niệm dưới đây được dùng xuyên suốt khóa luận.
 
 \subsubsection{Hệ thống phát hiện và phản ứng tại điểm cuối}
 \label{subsubsec:edr}
 
-\textbf{Điểm cuối} (endpoint) là các thiết bị tính toán nằm ở rìa mạng và trực tiếp phục vụ người dùng hoặc dịch vụ, chẳng hạn máy trạm, máy tính xách tay và máy chủ. Đây là nơi mã độc thực thi, nơi dữ liệu nhạy cảm được lưu trữ và cũng là điểm khởi đầu của phần lớn các chuỗi tấn công; do đó mọi hành vi độc hại, dù tinh vi đến đâu, cuối cùng đều phải để lại dấu vết dưới dạng các thao tác trên tiến trình, tệp tin, cấu hình hệ thống hoặc kết nối mạng tại điểm cuối.
+\textbf{Điểm cuối} (endpoint) là các thiết bị tính toán nằm ở rìa mạng và trực tiếp phục vụ người dùng hoặc dịch vụ, chẳng hạn máy trạm, máy tính xách tay và máy chủ. Đây là nơi mã độc thực thi và nơi dữ liệu nhạy cảm được lưu trữ. Để đạt mục tiêu, phần lớn chuỗi tấn công phải tác động lên tiến trình, tệp tin, cấu hình hệ thống hoặc kết nối mạng của điểm cuối, và các tác động này là dữ liệu đầu vào của một hệ thống giám sát hành vi.
 
-Thuật ngữ \emph{phát hiện và phản ứng tại điểm cuối} (Endpoint Detection and Response -- EDR) được Anton Chuvakin (Gartner) đưa ra năm 2013 để chỉ nhóm giải pháp tập trung vào việc phát hiện và điều tra các hoạt động đáng ngờ trên máy chủ và máy trạm \cite{chuvakin2013edr}. Khác với phần mềm diệt virus truyền thống vốn chủ yếu so khớp chữ ký tĩnh của tệp tại thời điểm quét, EDR giám sát \emph{liên tục} hành vi của hệ thống khi nó đang vận hành. Một hệ thống EDR điển hình gồm bốn năng lực cốt lõi:
+Năm 2013, Anton Chuvakin (Gartner) đặt tên \emph{Endpoint Threat Detection and Response} (ETDR) cho nhóm giải pháp tập trung vào việc phát hiện và điều tra các hoạt động đáng ngờ trên máy chủ và máy trạm \cite{chuvakin2013edr}; tên gọi này sau được rút gọn thành \emph{phát hiện và phản ứng tại điểm cuối} (EDR). Khác với phần mềm diệt virus truyền thống vốn chủ yếu so khớp chữ ký tĩnh của tệp tại thời điểm quét, EDR giám sát \emph{liên tục} hành vi của hệ thống khi nó đang vận hành. Một hệ thống EDR điển hình gồm bốn năng lực cốt lõi:
 
 \begin{itemize}
     \item \textbf{Thu thập dữ liệu giám sát} (telemetry): ghi nhận liên tục các sự kiện mức hệ thống như tạo/kết thúc tiến trình, truy cập tệp, thay đổi Registry và kết nối mạng.
@@ -21,44 +21,44 @@ Thuật ngữ \emph{phát hiện và phản ứng tại điểm cuối} (Endpoin
     \item \textbf{Điều tra}: lưu trữ và tái dựng ngữ cảnh của sự cố, hỗ trợ chuyên viên phân tích truy vết nguồn gốc và phạm vi ảnh hưởng của cuộc tấn công.
 \end{itemize}
 
-Về mặt kiến trúc, một giải pháp EDR luôn gồm một \textbf{tác tử} (agent) cài đặt trên từng điểm cuối và thường kèm theo một máy chủ quản trị trung tâm. Căn cứ vào nơi diễn ra quá trình phân tích, có thể phân biệt hai mô hình. Trong \emph{mô hình tập trung} (Hình~\ref{fig:edr-centralized}), tác tử chủ yếu đóng vai trò cảm biến, chuyển gần như toàn bộ dữ liệu thô về máy chủ hoặc nền tảng đám mây để phân tích. Ngược lại, trong \emph{mô hình phát hiện tại tác tử} (agent-side detection), năng lực phân tích và ra quyết định được đặt ngay trên điểm cuối; máy chủ trung tâm, nếu có, chỉ nhận các cảnh báo đã được tổng hợp. Khóa luận theo đuổi mô hình thứ hai, với tác tử được hiện thực dưới dạng một \textbf{Windows Service} -- loại tiến trình nền do Service Control Manager quản lý, khởi động cùng hệ điều hành và chạy dưới tài khoản đặc quyền \texttt{LocalSystem} mà không cần người dùng đăng nhập \cite{russinovich2021windows}.
+Về mặt kiến trúc, một giải pháp EDR luôn gồm một \textbf{tác tử} (agent) cài đặt trên từng điểm cuối và thường kèm theo một máy chủ quản trị trung tâm. Căn cứ vào nơi diễn ra quá trình phân tích, có thể phân biệt hai mô hình. Trong \emph{mô hình tập trung} (Hình~\ref{fig:edr-centralized}), tác tử chủ yếu đóng vai trò cảm biến, chuyển gần như toàn bộ dữ liệu thô về máy chủ hoặc nền tảng đám mây để phân tích. Ngược lại, trong \emph{mô hình phát hiện tại tác tử}, năng lực phân tích và ra quyết định được đặt ngay trên điểm cuối; máy chủ trung tâm, nếu có, chỉ nhận các cảnh báo đã được tổng hợp. Khóa luận theo đuổi mô hình thứ hai, với tác tử được hiện thực dưới dạng một \textbf{Windows Service}, tức tiến trình nền do Service Control Manager quản lý, khởi động cùng hệ điều hành và có thể chạy dưới tài khoản đặc quyền \texttt{LocalSystem} mà không cần người dùng đăng nhập \cite{russinovich2021windows}.
 
 \subsubsection{Các dạng mối đe dọa nâng cao}
 \label{subsubsec:threats}
 
-Khóa luận tập trung vào ba dạng mối đe dọa mà các giải pháp dựa trên chữ ký tĩnh khó phát hiện nhất. Điểm chung của chúng là không thể nhận diện qua một tệp hay một sự kiện đơn lẻ mà chỉ qua \emph{hành vi} của tiến trình theo thời gian.
+Khóa luận tập trung vào ba dạng mối đe dọa khó phát hiện bằng chữ ký tĩnh. Điểm chung của chúng là không thể nhận diện qua một tệp hay một sự kiện đơn lẻ mà chỉ qua \emph{hành vi} của tiến trình theo thời gian.
 
 \paragraph{a) Tấn công có chủ đích kéo dài (APT)}
-Theo NIST, APT (Advanced Persistent Threat) là đối thủ có trình độ cao và nguồn lực dồi dào, kết hợp nhiều phương thức tấn công để xâm nhập và duy trì chỗ đứng lâu dài trong hạ tầng của tổ chức mục tiêu nhằm đánh cắp thông tin hoặc phá hoại \cite{nist80039}.
+Theo NIST, APT là đối thủ có trình độ cao và nguồn lực dồi dào, kết hợp nhiều phương thức tấn công để xâm nhập và duy trì chỗ đứng lâu dài trong hạ tầng của tổ chức mục tiêu nhằm đánh cắp thông tin hoặc phá hoại \cite{nist80039}.
 
-Một chiến dịch APT thường trải qua nhiều giai đoạn: xâm nhập ban đầu, thực thi, duy trì hiện diện, leo thang đặc quyền, di chuyển ngang và đánh cắp dữ liệu, kéo dài từ vài ngày đến nhiều tháng. Xét riêng, mỗi bước thường trông như hoạt động bình thường; tính độc hại chỉ lộ ra khi liên kết các bước lại theo quan hệ nhân quả. Đây là lý do các nghiên cứu như UNICORN \cite{han2020unicorn} và ATLAS \cite{alsaheel2021atlas} phân tích trên đồ thị và chuỗi sự kiện thay vì từng sự kiện riêng lẻ.
+Một chiến dịch APT thường trải qua nhiều giai đoạn: xâm nhập ban đầu, thực thi, duy trì hiện diện, leo thang đặc quyền, di chuyển ngang và đánh cắp dữ liệu, kéo dài từ vài ngày đến nhiều tháng. Xét riêng, nhiều bước trông như hoạt động quản trị bình thường; tính độc hại chỉ lộ ra khi liên kết các bước theo quan hệ nhân quả, và các nghiên cứu như UNICORN \cite{han2020unicorn} và ATLAS \cite{alsaheel2021atlas} vì vậy phân tích trên đồ thị và chuỗi sự kiện thay vì từng sự kiện riêng lẻ.
 
-\paragraph{b) Tấn công không dùng tệp (fileless)}
-Đây là nhóm kỹ thuật thực thi mã độc mà không ghi tệp thực thi xuống đĩa, hoặc chỉ để lại rất ít dấu vết trên hệ thống tệp \cite{ms_fileless}. Mã độc có thể được nạp thẳng vào bộ nhớ của một tiến trình hợp lệ, cất dưới dạng chuỗi mã hóa trong Registry hoặc kho WMI, hay được truyền vào PowerShell qua tham số dòng lệnh.
+\paragraph{b) Tấn công không dùng tệp}
+Đây là nhóm kỹ thuật thực thi mã độc mà không ghi tệp thực thi xuống đĩa, hoặc chỉ để lại ít dấu vết trên hệ thống tệp \cite{ms_fileless}. Mã độc có thể được nạp thẳng vào bộ nhớ của một tiến trình hợp lệ, cất dưới dạng chuỗi mã hóa trong Registry hoặc kho WMI, hay được truyền vào PowerShell qua tham số dòng lệnh.
 
-Vì không có tệp để tính giá trị băm hay so khớp chữ ký, các giải pháp quét tệp gần như bất lực trước nhóm tấn công này. Dấu vết còn lại chỉ là hành vi của các tiến trình liên quan.
+Khi không có tệp để tính giá trị băm, các giải pháp quét tệp không có đối tượng để so khớp chữ ký; dấu vết còn lại chủ yếu là hành vi của các tiến trình liên quan.
 
 \paragraph{c) Lạm dụng công cụ sẵn có của hệ thống (LOLBins)}
-Thay vì mang theo công cụ riêng, kẻ tấn công dùng chính các chương trình hợp lệ có sẵn trong Windows -- chiến thuật được gọi là ``sống nhờ tài nguyên sẵn có'' (Living off the Land). Các chương trình bị lạm dụng theo cách này được gọi là LOLBins (Living Off the Land Binaries); dự án LOLBAS đã thống kê hơn 200 tệp như vậy \cite{lolbas}. Một số ví dụ tiêu biểu:
+Thay vì mang theo công cụ riêng, kẻ tấn công có thể dùng chính các chương trình hợp lệ có sẵn trong Windows, cách làm được gọi là ``sống nhờ tài nguyên sẵn có''. Các chương trình bị lạm dụng theo cách này được gọi là LOLBins (Living Off the Land Binaries); dự án LOLBAS lập danh mục các tệp thực thi, thư viện và kịch bản như vậy cùng chức năng có thể bị lạm dụng của từng tệp \cite{lolbas}. Một số ví dụ tiêu biểu:
 
 \begin{itemize}
     \item \texttt{certutil.exe}: tải tệp từ Internet, giải mã Base64;
     \item \texttt{regsvr32.exe}, \texttt{rundll32.exe}: nạp và thực thi mã từ DLL hoặc kịch bản từ xa;
-    \item \texttt{mshta.exe}: thực thi mã HTA;
+    \item \texttt{mshta.exe}: thực thi ứng dụng HTML (HTML Application -- HTA);
     \item \texttt{powershell.exe}, \texttt{wmic.exe}: thực thi lệnh và kịch bản tùy ý.
 \end{itemize}
 
-Các tệp này đều được Microsoft ký số và được quản trị viên dùng hằng ngày, nên không thể chặn hay đưa vào danh sách đen. Vì vậy, EDR không thể chỉ dựa vào việc \emph{chương trình nào} đang chạy, mà phải xét \emph{ngữ cảnh}: tiến trình cha là gì, dòng lệnh ra sao, và sau đó nó tác động tới những tệp, khóa Registry hay kết nối mạng nào.
+Các tệp này được Microsoft ký số và được quản trị viên dùng thường xuyên. Cơ chế kiểm soát ứng dụng như Windows Defender Application Control có thể chặn một số tệp, nhưng chặn hàng loạt sẽ ảnh hưởng tới vận hành hợp lệ. Vì vậy, EDR không thể chỉ dựa vào việc \emph{chương trình nào} đang chạy, mà phải xét \emph{ngữ cảnh}: tiến trình cha là gì, dòng lệnh ra sao, và sau đó nó tác động tới những tệp, khóa Registry hay kết nối mạng nào.
 
 \subsubsection{Hạ tầng thu thập dữ liệu giám sát trên Windows}
 \label{subsubsec:etw}
 
-\paragraph{a) Event Tracing for Windows (ETW)}
-ETW là cơ chế ghi vết sự kiện hiệu năng cao có sẵn trong nhân và các thành phần của Windows \cite{ms_etw, russinovich2021windows}. ETW có thể bật, tắt khi hệ thống đang chạy mà không cần khởi động lại, và có chi phí rất thấp vì mỗi lõi CPU ghi sự kiện vào vùng đệm riêng trong bộ nhớ nhân. Kiến trúc ETW gồm bốn thành phần (Hình~\ref{fig:etw-architecture}):
+\paragraph{a) Cơ chế ghi vết sự kiện ETW}
+ETW là cơ chế ghi vết sự kiện hiệu năng cao có sẵn trong nhân và các thành phần của Windows \cite{ms_etw, russinovich2021windows}. ETW có thể bật, tắt khi hệ thống đang chạy mà không cần khởi động lại, và được thiết kế để có chi phí ghi thấp: mỗi lõi CPU ghi sự kiện vào vùng đệm riêng trong bộ nhớ nhân, việc ghi ra tệp hoặc chuyển cho bên tiêu thụ do một luồng riêng đảm nhận \cite{ms_etw}. Kiến trúc ETW gồm bốn thành phần (Hình~\ref{fig:etw-architecture}):
 
 \begin{itemize}
-    \item \textbf{Nhà cung cấp} (provider): thành phần sinh sự kiện, được định danh bằng một GUID và tên. Mỗi provider phân loại sự kiện theo \emph{từ khóa} (keyword, dạng mặt nạ bit) và \emph{mức độ} (level), cho phép bên tiêu thụ chỉ đăng ký đúng nhóm sự kiện cần thiết. Các provider quan trọng nhất đối với bảo mật là nhóm nhân hệ điều hành, gồm \texttt{Microsoft-Windows-Kernel-Process}, \texttt{-Kernel-File}, \texttt{-Kernel-Registry} và \texttt{-Kernel-Network}, cùng phiên ghi vết nhân truyền thống (NT Kernel Logger).
-    \item \textbf{Phiên ghi vết} (trace session): tập hợp các vùng đệm trong bộ nhớ nhân nhận sự kiện từ một hoặc nhiều provider. Khi vùng đệm đầy mà bên tiêu thụ chưa kịp đọc, sự kiện mới sẽ bị loại bỏ và được đếm vào bộ đếm \emph{sự kiện bị mất} (lost events) -- một thông số then chốt khi đánh giá độ tin cậy của bộ thu thập.
+    \item \textbf{Nhà cung cấp} (provider): thành phần sinh sự kiện, được định danh bằng một mã định danh toàn cục (Globally Unique Identifier -- GUID) và tên. Mỗi provider phân loại sự kiện theo \emph{từ khóa} (keyword, dạng mặt nạ bit) và \emph{mức độ} (level), cho phép bên tiêu thụ chỉ đăng ký đúng nhóm sự kiện cần thiết. Các provider được khóa luận sử dụng là nhóm nhân hệ điều hành, gồm \texttt{Microsoft-Windows-Kernel-Process}, \texttt{-Kernel-File}, \texttt{-Kernel-Registry} và \texttt{-Kernel-Network}, cùng phiên ghi vết nhân truyền thống (NT Kernel Logger).
+    \item \textbf{Phiên ghi vết} (trace session): tập hợp các vùng đệm trong bộ nhớ nhân nhận sự kiện từ một hoặc nhiều provider. Khi vùng đệm đầy mà bên tiêu thụ chưa kịp đọc, sự kiện mới sẽ bị loại bỏ và được đếm vào bộ đếm \emph{sự kiện bị mất} (lost events); khóa luận dùng bộ đếm này để đánh giá độ tin cậy của bộ thu thập.
     \item \textbf{Bộ điều khiển} (controller): ứng dụng tạo, cấu hình và dừng phiên ghi vết (\texttt{StartTrace}, \texttt{ControlTrace}), đồng thời bật các provider cho phiên đó (\texttt{EnableTraceEx2}).
     \item \textbf{Bên tiêu thụ} (consumer): ứng dụng đọc sự kiện theo thời gian thực hoặc từ tệp nhật ký \texttt{.etl} (\texttt{OpenTrace}, \texttt{ProcessTrace}) và giải mã các trường dữ liệu theo lược đồ của provider thông qua thư viện Trace Data Helper (TDH).
 \end{itemize}
@@ -74,7 +74,7 @@ Trong khóa luận, tác tử EDR đồng thời đóng vai trò bộ điều kh
 \footnotetext{Nguồn: Microsoft, \url{https://learn.microsoft.com/en-us/windows/win32/etw/about-event-tracing}.}
 
 \paragraph{b) Bốn nhóm sự kiện nhân}
-Windows sinh ra hàng trăm loại sự kiện, nhưng bốn nhóm sau có giá trị phát hiện cao nhất vì gắn trực tiếp với các bước mà chuỗi tấn công nào cũng phải thực hiện:
+Trong số các loại sự kiện mà Windows cung cấp, khóa luận chọn bốn nhóm sau vì chúng tương ứng với các nguồn dữ liệu được MITRE ATT\&CK khuyến nghị cho nhiều kỹ thuật thuộc các chiến thuật Execution, Persistence, Command and Control và Impact \cite{mitre_attack}:
 
 \begin{itemize}
     \item \textbf{Process} -- khởi chạy mã độc;
@@ -83,7 +83,7 @@ Windows sinh ra hàng trăm loại sự kiện, nhưng bốn nhóm sau có giá 
     \item \textbf{Network} -- liên lạc với máy chủ điều khiển, đánh cắp dữ liệu.
 \end{itemize}
 
-Mỗi nhóm tương ứng với một provider nhân của ETW. Bảng~\ref{tab:kernel-events} tóm tắt provider, mã sự kiện, trường dữ liệu chính và ý nghĩa an ninh của từng nhóm. Riêng dòng lệnh của tiến trình không có trong sự kiện của \texttt{Kernel-Process}; khóa luận lấy trường này từ phiên ghi vết nhân truyền thống (NT Kernel Logger).
+Mỗi nhóm tương ứng với một provider nhân của ETW. Bảng~\ref{tab:kernel-events} tóm tắt provider, mã sự kiện, trường dữ liệu chính và ý nghĩa an ninh của từng nhóm. Riêng dòng lệnh của tiến trình không có trong sự kiện của \texttt{Kernel-Process}; khóa luận lấy trường này từ phiên ghi vết nhân truyền thống.
 
 \begin{table}[H]
     \centering
@@ -110,9 +110,9 @@ Mỗi nhóm tương ứng với một provider nhân của ETW. Bảng~\ref{tab:
 \label{subsubsec:provenance}
 
 \paragraph{a) Từ cây tiến trình đến đồ thị phả hệ}
-Cách đơn giản nhất để biểu diễn ngữ cảnh của tiến trình là \textbf{cây tiến trình}: mỗi nút là một tiến trình, mỗi cạnh nối tiến trình cha với tiến trình con. Cây này cho biết ``ai đã khởi chạy tiến trình nào'', nhưng bỏ sót các luồng thông tin gián tiếp. Chẳng hạn, tiến trình A ghi ra một tệp, rồi tiến trình B -- không có quan hệ cha con với A -- đọc và thực thi tệp đó; hoặc một tiến trình ghi khóa Registry để mã độc tự chạy ở lần khởi động sau.
+Cách đơn giản nhất để biểu diễn ngữ cảnh của tiến trình là \textbf{cây tiến trình}: mỗi nút là một tiến trình, mỗi cạnh nối tiến trình cha với tiến trình con. Cây này cho biết ``ai đã khởi chạy tiến trình nào'', nhưng bỏ sót các luồng thông tin gián tiếp. Chẳng hạn, tiến trình A ghi ra một tệp, rồi tiến trình B (không có quan hệ cha -- con với A) đọc và thực thi tệp đó; hoặc một tiến trình ghi khóa Registry để mã độc tự chạy ở lần khởi động sau.
 
-\textbf{Đồ thị phả hệ} (provenance graph) khắc phục hạn chế trên bằng cách đưa cả tệp tin, khóa Registry và kết nối mạng vào làm nút, bên cạnh tiến trình. Ý tưởng này bắt nguồn từ công cụ BackTracker của King và Chen, cho phép lần ngược từ một dấu hiệu xâm nhập về điểm khởi đầu của cuộc tấn công \cite{king2003backtracking}, và nay là nền tảng của nhiều hệ thống phát hiện, điều tra tấn công \cite{li2021provenance}.
+\textbf{Đồ thị phả hệ} khắc phục hạn chế trên bằng cách đưa cả tệp tin, khóa Registry và kết nối mạng vào làm nút, bên cạnh tiến trình. Ý tưởng này bắt nguồn từ công cụ BackTracker của King và Chen, cho phép lần ngược từ một dấu hiệu xâm nhập về điểm khởi đầu của cuộc tấn công \cite{king2003backtracking}, và nay là nền tảng của nhiều hệ thống phát hiện, điều tra tấn công \cite{li2021provenance}.
 
 Về mặt hình thức, đồ thị phả hệ là một đồ thị có hướng, có nhãn và có dấu thời gian:
 \begin{equation}
@@ -126,9 +126,9 @@ Mỗi nút cần có định danh duy nhất. Windows tái sử dụng mã tiế
 \paragraph{b) Quan hệ nhân quả và thứ tự bộ phận}
 Sự kiện $e_i$ chỉ có thể là nguyên nhân của sự kiện $e_j$ khi thỏa hai điều kiện: $e_i$ xảy ra trước, và hai sự kiện nối với nhau qua một thực thể chung. Dựa trên quan hệ ``xảy ra trước'' (happened-before) của Lamport \cite{lamport1978time}, ta định nghĩa quan hệ $\prec$ trên tập cạnh như sau: $e_i \prec e_j$ nếu đích của $e_i$ là nguồn của $e_j$ và $t_i \le t_j$; quan hệ này có tính bắc cầu, tức nếu $e_i \prec e_k$ và $e_k \prec e_j$ thì $e_i \prec e_j$.
 
-$\prec$ là một \textbf{thứ tự bộ phận} (partial order), không phải thứ tự toàn phần: hai sự kiện trên các thực thể không liên quan thì \emph{không so sánh được} -- dù xảy ra trước hay sau, sự kiện này cũng không thể là nguyên nhân của sự kiện kia.
+$\prec$ là một \textbf{thứ tự bộ phận} (partial order), không phải thứ tự toàn phần: hai sự kiện trên các thực thể không liên quan thì \emph{không so sánh được}, vì dù xảy ra trước hay sau, sự kiện này cũng không thể là nguyên nhân của sự kiện kia.
 
-Một \textbf{đường đi nhân quả} là dãy cạnh $e_1 \prec e_2 \prec \dots \prec e_k$, tức có dấu thời gian không giảm. Ràng buộc thời gian giúp loại bỏ phụ thuộc giả: nếu tiến trình $p$ đọc tệp $f$ \emph{trước} khi mã độc ghi vào $f$, thì $p$ không chịu ảnh hưởng của lần ghi đó, dù trên đồ thị vẫn có đường nối. Chỉ duyệt theo đường đi nhân quả -- khi lần ngược (backward tracing) tìm nguồn gốc cũng như khi lần xuôi (forward tracing) đánh giá phạm vi ảnh hưởng -- là cách cơ bản để hạn chế \emph{bùng nổ phụ thuộc} (dependency explosion), hiện tượng các tiến trình dùng chung như \texttt{explorer.exe}, \texttt{svchost.exe} khiến gần như mọi nút đều nối được với nhau \cite{li2021provenance}.
+Một \textbf{đường đi nhân quả} là dãy cạnh $e_1 \prec e_2 \prec \dots \prec e_k$, tức có dấu thời gian không giảm. Ràng buộc thời gian giúp loại bỏ phụ thuộc giả: nếu tiến trình $p$ đọc tệp $f$ \emph{trước} khi mã độc ghi vào $f$, thì $p$ không chịu ảnh hưởng của lần ghi đó, dù trên đồ thị vẫn có đường nối. Chỉ duyệt theo đường đi nhân quả, cả khi lần ngược (backward tracing) để tìm nguồn gốc lẫn khi lần xuôi (forward tracing) để đánh giá phạm vi ảnh hưởng, là cách cơ bản để hạn chế \emph{bùng nổ phụ thuộc} (dependency explosion): hiện tượng các tiến trình dùng chung như \texttt{explorer.exe}, \texttt{svchost.exe} khiến phần lớn các nút đều nối được với nhau \cite{li2021provenance}.
 
 \paragraph{c) Ví dụ minh họa}
 Hình~\ref{fig:provenance-example} là một đồ thị phả hệ mẫu trong khảo sát của Li và cộng sự \cite{li2021provenance}. Hình chữ nhật biểu diễn tiến trình, hình elip là tệp tin, hình thoi là điểm cuối mạng; các nút và cạnh màu đỏ nét đứt thuộc về cuộc tấn công, nhãn cạnh ghi thứ tự và thao tác. Chuỗi tấn công diễn ra như sau:
@@ -143,7 +143,7 @@ Hình~\ref{fig:provenance-example} là một đồ thị phả hệ mẫu trong 
     \item[(6)--(8)] \texttt{burnout.bat} lần lượt xóa \texttt{rfeed.dat}, \texttt{mozillanightly} và chính nó để xóa dấu vết.
 \end{enumerate}
 
-Ví dụ này cho thấy giá trị của đồ thị phả hệ. Từng sự kiện riêng lẻ -- trình duyệt tạo tệp, \texttt{cmd} chạy \texttt{tasklist}, một tiến trình kết nối cổng 443 hay xóa tệp -- đều có thể là hoạt động bình thường, và các nút màu đen xung quanh Firefox chính là những hoạt động hợp lệ như vậy. Chỉ khi nối các sự kiện thành chuỗi nhân quả từ (0) đến (8), bản chất tấn công mới lộ rõ. Đồng thời, dù mã độc đã tự xóa ở bước cuối, đồ thị vẫn giữ lại toàn bộ dấu vết để lần ngược về điểm xâm nhập ban đầu.
+Từng sự kiện riêng lẻ trong ví dụ (trình duyệt tạo tệp, \texttt{cmd} chạy \texttt{tasklist}, một tiến trình kết nối cổng 443 hay xóa tệp) đều có thể là hoạt động bình thường; các nút màu đen quanh Firefox là những hoạt động hợp lệ như vậy. Chuỗi nhân quả từ (0) đến (8) mới cho thấy đây là một cuộc tấn công. Ngoài ra, dù mã độc đã tự xóa ở bước cuối, các nút và cạnh tương ứng vẫn còn trên đồ thị, cho phép lần ngược về điểm xâm nhập ban đầu.
 
 \begin{figure}[H]
     \centering
@@ -163,7 +163,7 @@ MITRE ATT\&CK (Adversarial Tactics, Techniques, and Common Knowledge) là cơ s�
     \item \textbf{Quy trình} (procedure) -- cách hiện thực cụ thể của một kỹ thuật bởi một nhóm tấn công hoặc một họ mã độc nhất định.
 \end{itemize}
 
-Mỗi kỹ thuật trong ATT\&CK đều kèm mô tả, nguồn dữ liệu cần thu thập để phát hiện và các biện pháp giảm thiểu. Nhờ đó ATT\&CK trở thành ``ngôn ngữ chung'' giữa đội tấn công và đội phòng thủ: các luật phát hiện được gắn nhãn kỹ thuật tương ứng, các bộ kiểm thử như Atomic Red Team được tổ chức theo mã kỹ thuật, và độ phủ của một hệ thống phát hiện có thể được đo bằng số kỹ thuật mà nó nhận diện được. Trong khóa luận, ATT\&CK được dùng cho ba mục đích: gắn nhãn kỹ thuật cho các cảnh báo, lựa chọn kịch bản tấn công khi thực nghiệm, và tổng hợp kết quả đánh giá theo từng kỹ thuật.
+Mỗi kỹ thuật trong ATT\&CK đều kèm mô tả, nguồn dữ liệu cần thu thập để phát hiện và các biện pháp giảm thiểu. Nhờ đó ATT\&CK cung cấp bộ thuật ngữ và mã định danh dùng chung cho cả bên tấn công lẫn bên phòng thủ: các luật phát hiện được gắn nhãn kỹ thuật tương ứng, các bộ kiểm thử như Atomic Red Team được tổ chức theo mã kỹ thuật, và độ phủ của một hệ thống phát hiện có thể được đo bằng số kỹ thuật mà nó nhận diện được. Trong khóa luận, ATT\&CK được dùng cho ba mục đích: gắn nhãn kỹ thuật cho các cảnh báo, lựa chọn kịch bản tấn công khi thực nghiệm, và tổng hợp kết quả đánh giá theo từng kỹ thuật.
 
 \subsubsection{Định dạng luật phát hiện Sigma}
 \label{subsubsec:sigma}
@@ -195,12 +195,12 @@ Hình~\ref{fig:sigma-example} là luật \texttt{proc\_creation\_win\_certutil\_
 \end{figure}
 \footnotetext{Nguồn: \url{https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml}.}
 
-Bản thân luật Sigma không thực thi được; nó cần được chuyển đổi sang ngôn ngữ truy vấn của hệ thống đích như Splunk SPL, Elasticsearch Query DSL hay Microsoft KQL thông qua bộ công cụ pySigma, kết hợp với các ánh xạ trường để chuyển tên trường chuẩn của Sigma sang tên trường thực tế của nguồn dữ liệu. Do được thiết kế cho các nền tảng phân tích tập trung, luồng chuyển đổi này không trực tiếp phù hợp với tác tử chạy trên điểm cuối. Tuy vậy, kho luật SigmaHQ với hàng nghìn luật cho Windows -- phần lớn thuộc các nhóm \texttt{process\_creation}, \texttt{registry\_set}, \texttt{file\_event} và \texttt{network\_connection}, khớp với bốn nhóm sự kiện nêu ở Bảng~\ref{tab:kernel-events} -- là nguồn tri thức phát hiện giá trị đã được cộng đồng kiểm chứng. Các luật này tham chiếu tới sự kiện qua những tên trường chuẩn như \texttt{Image}, \texttt{ParentImage}, \texttt{CommandLine} hay \texttt{TargetObject}, vì vậy muốn áp dụng chúng, dữ liệu thu từ ETW phải được chuẩn hóa về đúng các trường này. Cách khóa luận biên dịch các luật này thành mã thực thi hiệu năng cao bên trong tác tử sẽ được trình bày ở Chương~\ref{chap:phuongphap}.
+Bản thân luật Sigma không thực thi được; nó cần được chuyển đổi sang ngôn ngữ truy vấn của hệ thống đích như Splunk SPL, Elasticsearch Query DSL hay Microsoft KQL thông qua bộ công cụ pySigma, kết hợp với các ánh xạ trường để chuyển tên trường chuẩn của Sigma sang tên trường thực tế của nguồn dữ liệu. Do được thiết kế cho các nền tảng phân tích tập trung, luồng chuyển đổi này không trực tiếp phù hợp với tác tử chạy trên điểm cuối. Tuy vậy, kho luật SigmaHQ là nguồn tri thức phát hiện được cộng đồng duy trì: bản tải về trong khóa luận có 2842 luật, mỗi luật có trường \texttt{status} (\texttt{experimental}, \texttt{test}, \texttt{stable}) cho biết mức độ đã được kiểm thử, và phần lớn luật cho Windows thuộc các nhóm \texttt{process\_creation}, \texttt{registry\_set}, \texttt{file\_event}, \texttt{network\_connection}, tương ứng với bốn nhóm sự kiện ở Bảng~\ref{tab:kernel-events}. Các luật này tham chiếu tới sự kiện qua những tên trường chuẩn như \texttt{Image}, \texttt{ParentImage}, \texttt{CommandLine} hay \texttt{TargetObject}, vì vậy muốn áp dụng chúng, dữ liệu thu từ ETW phải được chuẩn hóa về đúng các trường này. Cách khóa luận biên dịch các luật này thành mã thực thi hiệu năng cao bên trong tác tử sẽ được trình bày ở Chương~\ref{chap:phuongphap}.
 
 \subsection{Các kỹ thuật nền tảng}
 \label{subsec:kythuat}
 
-Mục này trình bày ba nhóm kỹ thuật làm nền cho phương pháp đề xuất: các kỹ thuật tấn công tiêu biểu trên Windows mà tác tử cần phát hiện; thuật toán học máy dùng để phân loại hành vi; và kỹ thuật đóng gói, tối ưu mô hình để suy diễn ngay trên điểm cuối.
+Phương pháp đề xuất dựa trên ba nhóm kỹ thuật: các kỹ thuật tấn công trên Windows mà tác tử cần phát hiện, thuật toán học máy phân loại hành vi, và cách đóng gói mô hình để suy diễn trên điểm cuối.
 
 \subsubsection{Các kỹ thuật tấn công tiêu biểu trên Windows}
 \label{subsubsec:attack-techniques}
@@ -210,21 +210,21 @@ Khóa luận chọn bốn kỹ thuật thuộc hai chiến thuật thường g�
 \paragraph{a) Chèn mã vào tiến trình (Process Injection)}
 Chèn mã vào tiến trình (\texttt{T1055}) là nhóm kỹ thuật thực thi mã tùy ý trong không gian địa chỉ của một tiến trình khác đang chạy \cite{mitre_t1055}. Kẻ tấn công thu được ba lợi ích: hành vi độc hại diễn ra dưới danh nghĩa một tiến trình hợp lệ, đã được ký số như \texttt{explorer.exe} hay \texttt{svchost.exe}; mã độc kế thừa quyền hạn và các ngoại lệ tường lửa của tiến trình đích; và trong nhiều biến thể, mã độc chỉ tồn tại trong bộ nhớ. Vì vậy, chèn mã là thành phần cốt lõi của phần lớn các cuộc tấn công fileless (Mục~\ref{subsubsec:threats}).
 
-Dù có hàng chục biến thể \cite{hosseini2017injection}, hầu hết đều đi qua bốn bước với các hàm Win32 API tương ứng:
+Kỹ thuật này có nhiều biến thể \cite{hosseini2017injection}, nhưng phần lớn đi qua bốn bước với các hàm Win32 API tương ứng:
 
 \begin{enumerate}
     \item \textbf{Mở tiến trình đích} bằng \texttt{OpenProcess} với các quyền thao tác bộ nhớ và tạo luồng (\texttt{PROCESS\_VM\_OPERATION}, \texttt{PROCESS\_VM\_WRITE}, \texttt{PROCESS\_CREATE\_THREAD}), hoặc tự tạo tiến trình đích ở trạng thái treo;
     \item \textbf{Cấp phát vùng nhớ} trong tiến trình đích bằng \texttt{VirtualAllocEx}, thường với quyền đọc -- ghi -- thực thi;
-    \item \textbf{Ghi mã độc} (shellcode, DLL hoặc cả một ảnh PE) vào vùng nhớ đó bằng \texttt{WriteProcessMemory};
+    \item \textbf{Ghi mã độc} (shellcode, DLL hoặc cả một ảnh thực thi định dạng Portable Executable -- PE) vào vùng nhớ đó bằng \texttt{WriteProcessMemory};
     \item \textbf{Kích hoạt thực thi}: tạo luồng mới (\texttt{CreateRemoteThread}), xếp hàng một lời gọi thủ tục bất đồng bộ (\texttt{QueueUserAPC}) hoặc sửa ngữ cảnh của một luồng có sẵn (\texttt{SetThreadContext}).
 \end{enumerate}
 
 Các biến thể khác nhau chủ yếu ở bước 1 và bước 4. Ba biến thể dưới đây đại diện cho ba cách kích hoạt khác nhau, đồng thời có mức độ để lại dấu vết giảm dần.
 
 \paragraph{b) Chèn DLL (DLL Injection)}
-Ở dạng cổ điển (\texttt{T1055.001}) \cite{mitre_t1055_001}, mã độc ghi \emph{đường dẫn} tới một tệp DLL độc hại vào bộ nhớ tiến trình đích, rồi gọi \texttt{CreateRemoteThread} với địa chỉ bắt đầu là hàm \texttt{LoadLibraryW} và tham số là đường dẫn vừa ghi. Cách làm này khả thi vì \texttt{kernel32.dll} được nạp tại cùng một địa chỉ cơ sở trong mọi tiến trình của một lần khởi động, nên địa chỉ của \texttt{LoadLibraryW} tính trong tiến trình tấn công cũng hợp lệ trong tiến trình đích. Luồng mới nạp DLL và hệ điều hành tự động gọi hàm khởi tạo \texttt{DllMain} của nó -- từ đây mã độc chạy bên trong tiến trình đích. Biến thể \emph{chèn DLL phản chiếu} (reflective DLL injection) ghi thẳng nội dung DLL vào bộ nhớ và dùng một bộ nạp tự viết thay cho \texttt{LoadLibrary}, nhờ đó không cần tệp trên đĩa và không đi qua cơ chế nạp ảnh của hệ điều hành.
+Ở dạng cổ điển (\texttt{T1055.001}) \cite{mitre_t1055_001}, mã độc ghi \emph{đường dẫn} tới một tệp DLL độc hại vào bộ nhớ tiến trình đích, rồi gọi \texttt{CreateRemoteThread} với địa chỉ bắt đầu là hàm \texttt{LoadLibraryW} và tham số là đường dẫn vừa ghi. Cách làm này khả thi vì \texttt{kernel32.dll} được nạp tại cùng một địa chỉ cơ sở trong mọi tiến trình của một lần khởi động, nên địa chỉ của \texttt{LoadLibraryW} tính trong tiến trình tấn công cũng hợp lệ trong tiến trình đích. Luồng mới nạp DLL, hệ điều hành gọi hàm khởi tạo \texttt{DllMain} của nó, và mã độc bắt đầu chạy bên trong tiến trình đích. Biến thể \emph{chèn DLL phản chiếu} (reflective DLL injection) ghi thẳng nội dung DLL vào bộ nhớ và dùng một bộ nạp tự viết thay cho \texttt{LoadLibrary}, nhờ đó không cần tệp trên đĩa và không đi qua cơ chế nạp ảnh của hệ điều hành.
 
-Dạng cổ điển để lại hai dấu vết rõ ràng: (i) một \emph{luồng từ xa} -- luồng được tạo bởi một tiến trình khác với tiến trình chứa nó; và (ii) sự kiện \emph{nạp ảnh} của một DLL không được ký số, thường nằm trong thư mục người dùng như \texttt{\%APPDATA\%} hay \texttt{\%TEMP\%}. Cả hai đều quan sát được qua provider \texttt{Kernel-Process} với sự kiện tạo luồng (mã 3) và nạp ảnh (mã 5). Do sự kiện tạo luồng được ghi trong ngữ cảnh của luồng khởi tạo, việc so sánh mã tiến trình trong tiêu đề sự kiện với mã tiến trình chứa luồng mới cho phép nhận ra luồng từ xa; Sysmon cũng cung cấp một sự kiện riêng cho hành vi này (\texttt{CreateRemoteThread}, mã 8) \cite{ms_sysmon}. Biến thể phản chiếu không sinh sự kiện nạp ảnh nên khó phát hiện hơn, nhưng vẫn cần một luồng từ xa hoặc một trong các cơ chế kích hoạt ở mục d).
+Dạng cổ điển để lại hai dấu vết: (i) một \emph{luồng từ xa}, tức luồng được tạo bởi một tiến trình khác với tiến trình chứa nó; và (ii) sự kiện \emph{nạp ảnh} của một DLL không được ký số, thường nằm trong thư mục người dùng như \texttt{\%APPDATA\%} hay \texttt{\%TEMP\%}. Cả hai đều quan sát được qua provider \texttt{Kernel-Process} với sự kiện tạo luồng (mã 3) và nạp ảnh (mã 5). Do sự kiện tạo luồng được ghi trong ngữ cảnh của luồng khởi tạo, việc so sánh mã tiến trình trong tiêu đề sự kiện với mã tiến trình chứa luồng mới cho phép nhận ra luồng từ xa; Sysmon cũng cung cấp một sự kiện riêng cho hành vi này (\texttt{CreateRemoteThread}, mã 8) \cite{ms_sysmon}. Biến thể phản chiếu không sinh sự kiện nạp ảnh nên khó phát hiện hơn, nhưng vẫn cần một luồng từ xa hoặc một trong các cơ chế kích hoạt ở mục d). Lưu ý rằng tác tử trong khóa luận chưa thu sự kiện tạo luồng và nạp ảnh (phạm vi thu thập ở Mục~\ref{subsec:phamvi}); với tác tử hiện tại, chèn DLL chỉ được nhận diện gián tiếp qua hành vi sau đó của tiến trình đích, giống như kỹ thuật chiếm quyền luồng ở mục d).
 
 \paragraph{c) Rỗng hóa tiến trình (Process Hollowing)}
 Thay vì chèn mã vào một tiến trình đang chạy, kỹ thuật rỗng hóa tiến trình (\texttt{T1055.012}) \cite{mitre_t1055_012} tự tạo một tiến trình hợp lệ rồi thay toàn bộ ``ruột'' của nó bằng mã độc. Quy trình gồm năm bước (Hình~\ref{fig:process-hollowing}):
@@ -234,7 +234,7 @@ Thay vì chèn mã vào một tiến trình đang chạy, kỹ thuật rỗng h�
     \item Đọc địa chỉ cơ sở của ảnh từ khối môi trường tiến trình (Process Environment Block -- PEB) và gỡ ánh xạ ảnh gốc bằng \texttt{NtUnmapViewOfSection};
     \item Cấp phát lại vùng nhớ tại địa chỉ đó bằng \texttt{VirtualAllocEx}, rồi dùng \texttt{WriteProcessMemory} ghi tiêu đề và từng phân đoạn (section) của ảnh PE độc hại;
     \item Cập nhật trường \texttt{ImageBaseAddress} trong PEB nếu ảnh mới nằm ở địa chỉ khác, đồng thời dùng \texttt{GetThreadContext}/\texttt{SetThreadContext} để trỏ thanh ghi chứa điểm vào của luồng chính (\texttt{RCX} trên x64, \texttt{EAX} trên x86) tới điểm vào của mã độc;
-    \item Gọi \texttt{ResumeThread} để luồng chính bắt đầu chạy -- nhưng là chạy mã độc.
+    \item Gọi \texttt{ResumeThread} để luồng chính bắt đầu chạy, lúc này từ điểm vào của mã độc.
 \end{enumerate}
 
 \begin{figure}[H]
@@ -268,22 +268,22 @@ Thay vì chèn mã vào một tiến trình đang chạy, kỹ thuật rỗng h�
     \label{fig:process-hollowing}
 \end{figure}
 
-Kết quả là trong danh sách tiến trình, tên, đường dẫn, chữ ký số và tiến trình cha đều hợp lệ, nhưng toàn bộ mã đang chạy là của kẻ tấn công. Mọi phương pháp chỉ dựa vào định danh tệp thực thi đều bị qua mặt. Sự kiện tạo tiến trình trông hoàn toàn bình thường, nên việc phát hiện phải dựa vào \emph{ngữ cảnh}: (i) quan hệ cha -- con bất thường -- một \texttt{svchost.exe} hợp lệ luôn do \texttt{services.exe} khởi chạy kèm tham số \texttt{-k}, còn một \texttt{svchost.exe} do \texttt{winword.exe} hay \texttt{powershell.exe} sinh ra là dấu hiệu rất mạnh; (ii) hành vi không khớp với danh tính -- tiến trình mang tên hệ thống nhưng kết nối tới địa chỉ lạ, ghi khóa Run hoặc sinh \texttt{cmd.exe}. Đây chính là loại bất thường mà đồ thị phả hệ và các đặc trưng ngữ cảnh ở Chương~\ref{chap:phuongphap} hướng tới. Phát hiện chắc chắn hơn đòi hỏi so sánh ảnh trong bộ nhớ với tệp trên đĩa, vốn thuộc lĩnh vực quét bộ nhớ và nằm ngoài phạm vi của luồng sự kiện ETW.
+Kết quả là trong danh sách tiến trình, tên, đường dẫn và chữ ký số của tệp đều hợp lệ, nhưng mã đang chạy là của kẻ tấn công, nên các phương pháp chỉ dựa vào định danh tệp thực thi không phát hiện được. Sự kiện tạo tiến trình không có gì bất thường về định danh, nên việc phát hiện phải dựa vào \emph{ngữ cảnh}: (i) quan hệ cha -- con bất thường: \texttt{svchost.exe} hợp lệ do \texttt{services.exe} khởi chạy kèm tham số \texttt{-k}, nên một \texttt{svchost.exe} do \texttt{winword.exe} hay \texttt{powershell.exe} sinh ra là dấu hiệu bất thường; (ii) hành vi không khớp với danh tính: tiến trình mang tên hệ thống nhưng kết nối tới địa chỉ lạ, ghi khóa Run hoặc sinh \texttt{cmd.exe}. Đồ thị phả hệ và các đặc trưng ngữ cảnh ở Chương~\ref{chap:phuongphap} được thiết kế để biểu diễn loại bất thường này. Phát hiện chắc chắn hơn đòi hỏi so sánh ảnh trong bộ nhớ với tệp trên đĩa, vốn thuộc lĩnh vực quét bộ nhớ và nằm ngoài phạm vi của luồng sự kiện ETW.
 
 \paragraph{d) Chiếm quyền luồng (Thread Execution Hijacking)}
-Kỹ thuật chiếm quyền luồng (\texttt{T1055.003}) \cite{mitre_t1055_003} cũng sửa ngữ cảnh luồng như rỗng hóa tiến trình, nhưng áp dụng lên một luồng \emph{đang chạy} của tiến trình có sẵn và không tạo thêm luồng hay tiến trình nào. Kẻ tấn công dùng \texttt{OpenThread} và \texttt{SuspendThread} để treo một luồng của tiến trình đích, ghi shellcode bằng \texttt{VirtualAllocEx} và \texttt{WriteProcessMemory}, đọc ngữ cảnh luồng bằng \texttt{GetThreadContext}, sửa con trỏ lệnh (\texttt{RIP} trên x64, \texttt{EIP} trên x86) trỏ tới shellcode, ghi lại bằng \texttt{SetThreadContext} rồi gọi \texttt{ResumeThread}. Shellcode thường lưu và khôi phục trạng thái thanh ghi để luồng gốc tiếp tục chạy bình thường sau khi mã độc hoàn tất, khiến tiến trình đích không bị treo hay sập và người dùng không nhận ra điều gì.
+Kỹ thuật chiếm quyền luồng (\texttt{T1055.003}) \cite{mitre_t1055_003} cũng sửa ngữ cảnh luồng như rỗng hóa tiến trình, nhưng áp dụng lên một luồng \emph{đang chạy} của tiến trình có sẵn và không tạo thêm luồng hay tiến trình nào. Kẻ tấn công dùng \texttt{OpenThread} và \texttt{SuspendThread} để treo một luồng của tiến trình đích, ghi shellcode bằng \texttt{VirtualAllocEx} và \texttt{WriteProcessMemory}, đọc ngữ cảnh luồng bằng \texttt{GetThreadContext}, sửa con trỏ lệnh (\texttt{RIP} trên x64, \texttt{EIP} trên x86) trỏ tới shellcode, ghi lại bằng \texttt{SetThreadContext} rồi gọi \texttt{ResumeThread}. Shellcode thường lưu và khôi phục trạng thái thanh ghi để luồng gốc tiếp tục chạy bình thường sau khi mã độc hoàn tất, nên tiến trình đích không bị treo hay sập và không có biểu hiện bất thường trên giao diện.
 
-Vì né được \texttt{CreateRemoteThread} -- lời gọi bị giám sát nhiều nhất -- kỹ thuật này không sinh ra sự kiện tạo luồng từ xa. Các thao tác ghi bộ nhớ và sửa ngữ cảnh luồng giữa hai tiến trình chỉ được ghi nhận bởi provider \texttt{Microsoft-Windows-Threat-Intelligence}, vốn chỉ cấp cho các tiến trình chống mã độc được bảo vệ (Protected Process Light -- PPL) có chứng chỉ do Microsoft cấp \cite{russinovich2021windows}. Với một tác tử không có đặc quyền này, dấu vết khả dụng chỉ còn là \emph{hệ quả hành vi}: tiến trình đích đột nhiên sinh tiến trình con, mở kết nối mạng hoặc ghi Registry trái với thói quen của nó. Đây là minh chứng rõ nhất cho giới hạn của việc so khớp từng sự kiện đơn lẻ, và là lý do khóa luận kết hợp luật với mô hình hành vi và đồ thị phả hệ.
+Vì không dùng \texttt{CreateRemoteThread}, một lời gọi thường bị các giải pháp bảo vệ giám sát, kỹ thuật này không sinh ra sự kiện tạo luồng từ xa. Các thao tác ghi bộ nhớ và sửa ngữ cảnh luồng giữa hai tiến trình chỉ được ghi nhận bởi provider \texttt{Microsoft-Windows-Threat-Intelligence}, vốn chỉ cấp cho các tiến trình chống mã độc được bảo vệ (Protected Process Light -- PPL) có chứng chỉ do Microsoft cấp \cite{russinovich2021windows}. Với một tác tử không có đặc quyền này, dấu vết khả dụng chỉ còn là \emph{hệ quả hành vi}: tiến trình đích đột nhiên sinh tiến trình con, mở kết nối mạng hoặc ghi Registry trái với thói quen của nó. Với kỹ thuật này, việc so khớp từng sự kiện đơn lẻ không đủ, và đây là một lý do khóa luận kết hợp luật với mô hình hành vi và đồ thị phả hệ.
 
 \paragraph{e) Duy trì hiện diện qua khóa Registry Run}
-Sau khi xâm nhập, kẻ tấn công cần bảo đảm mã độc tiếp tục chạy sau khi máy khởi động lại hoặc người dùng đăng xuất. Cách đơn giản và phổ biến nhất là ghi vào các khóa Run của Registry (\texttt{T1547.001}) \cite{mitre_t1547_001, ms_runkeys}:
+Sau khi xâm nhập, kẻ tấn công cần bảo đảm mã độc tiếp tục chạy sau khi máy khởi động lại hoặc người dùng đăng xuất. Một cách đơn giản và phổ biến là ghi vào các khóa Run của Registry (\texttt{T1547.001}) \cite{mitre_t1547_001, ms_runkeys}:
 
 \begin{itemize}
     \item \texttt{HKCU\textbackslash Software\textbackslash Microsoft\textbackslash Windows\textbackslash CurrentVersion\textbackslash Run} và \texttt{\textbackslash RunOnce}: thực thi khi người dùng hiện tại đăng nhập, \emph{không cần quyền quản trị};
     \item \texttt{HKLM\textbackslash Software\textbackslash Microsoft\textbackslash Windows\textbackslash CurrentVersion\textbackslash Run} và \texttt{\textbackslash RunOnce}: áp dụng cho mọi người dùng, cần quyền quản trị để ghi.
 \end{itemize}
 
-Mỗi giá trị trong các khóa này là một dòng lệnh; khi người dùng đăng nhập, Windows lần lượt thực thi chúng, riêng các giá trị trong \texttt{RunOnce} bị xóa sau khi được đọc. Kỹ thuật này thường được kết hợp với LOLBins: thay vì trỏ tới một tệp thực thi lạ, giá trị có thể là \texttt{powershell.exe -w hidden -enc <Base64>} hoặc một lời gọi \texttt{mshta.exe}, \texttt{rundll32.exe} tới tài nguyên từ xa, nhờ đó toàn bộ mã độc nằm ngay trong Registry mà không cần tệp trên đĩa. Ngoài khóa Run, Windows còn nhiều điểm tự khởi chạy khác như khóa \texttt{Winlogon}, dịch vụ hay tác vụ định thời; khóa luận chọn khóa Run làm đại diện vì đây là cơ chế bị lạm dụng phổ biến nhất.
+Mỗi giá trị trong các khóa này là một dòng lệnh; khi người dùng đăng nhập, Windows lần lượt thực thi chúng, riêng các giá trị trong \texttt{RunOnce} bị xóa sau khi được đọc. Kỹ thuật này thường được kết hợp với LOLBins: thay vì trỏ tới một tệp thực thi lạ, giá trị có thể là \texttt{powershell.exe -w hidden -enc <Base64>} hoặc một lời gọi \texttt{mshta.exe}, \texttt{rundll32.exe} tới tài nguyên từ xa, nhờ đó toàn bộ mã độc nằm ngay trong Registry mà không cần tệp trên đĩa. Ngoài khóa Run, Windows còn nhiều điểm tự khởi chạy khác như khóa \texttt{Winlogon}, dịch vụ hay tác vụ định thời; khóa luận chọn khóa Run làm đại diện vì cơ chế này không cần quyền quản trị (với nhánh \texttt{HKCU}) và có sẵn kịch bản kiểm thử trong bộ Atomic Red Team \cite{atomicredteam}.
 
 Kỹ thuật này để lại dấu vết trực tiếp qua sự kiện đặt giá trị của provider \texttt{Kernel-Registry} (mã 5, Bảng~\ref{tab:kernel-events}) trên các đường dẫn khóa nói trên. Tuy nhiên, trình cài đặt phần mềm hợp lệ cũng thường xuyên ghi khóa Run, nên cần xét thêm ngữ cảnh: tiến trình nào thực hiện thao tác ghi (một trình cài đặt có chữ ký số, hay \texttt{powershell.exe}, hay một tệp vừa được tải về), và nội dung giá trị trỏ tới đâu (\texttt{Program Files}, hay \texttt{\%APPDATA\%}, \texttt{\%TEMP\%}, hay một trình thông dịch kịch bản). Trên đồ thị phả hệ, kỹ thuật này tạo ra đúng loại luồng thông tin gián tiếp mà cây tiến trình bỏ sót (Mục~\ref{subsubsec:provenance}): một cạnh ghi từ tiến trình độc hại tới nút khóa Registry, và ở phiên đăng nhập sau, mã độc được khởi chạy lại từ chính khóa đó mà không có quan hệ cha -- con nào với tiến trình ban đầu.
 
@@ -311,58 +311,150 @@ Bảng~\ref{tab:attack-techniques} tóm tắt bốn kỹ thuật theo chuỗi th
     \end{tabularx}
 \end{table}
 
-Có thể thấy mức độ quan sát trực tiếp giảm dần từ chèn DLL đến chiếm quyền luồng: kỹ thuật càng tinh vi thì dấu vết trực tiếp càng ít và việc phát hiện càng phải dựa vào ngữ cảnh cùng chuỗi hành vi xung quanh. Nhận xét này định hướng thiết kế của tác tử ở Chương~\ref{chap:phuongphap}: bộ luật đảm nhận các dấu vết trực tiếp và rõ ràng, còn mô hình học máy kết hợp với đồ thị phả hệ đảm nhận các dấu hiệu gián tiếp, phân tán theo thời gian.
-
+Mức độ quan sát trực tiếp giảm dần từ chèn DLL đến chiếm quyền luồng: dấu vết trực tiếp càng ít thì việc phát hiện càng phải dựa vào ngữ cảnh và chuỗi hành vi xung quanh. Nhận xét này định hướng thiết kế của tác tử ở Chương~\ref{chap:phuongphap}: động cơ luật xử lý các dấu vết trực tiếp, còn mô hình học máy và đồ thị phả hệ được thiết kế cho các dấu hiệu gián tiếp, phân tán theo thời gian.
 
 \subsubsection{Học máy trong phân loại hành vi tiến trình}
 \label{subsubsec:ml-process}
 
-Hai tiến trình Firefox có thể có cùng dòng lệnh và cùng tiến trình cha, dù chỉ một tiến trình liên lạc với máy chủ điều khiển. Nếu hai tiến trình có cùng véc-tơ đặc trưng tĩnh, mô hình chỉ dùng véc-tơ này sẽ cho cả hai cùng một điểm. Để phân biệt hành vi sau khi khởi tạo, nhóm xét thêm hoạt động của tiến trình trong từng cửa sổ 30 giây.
+Luật phát hiện chỉ nhận ra những mẫu hành vi đã được mô tả trước. Mô hình học máy bổ sung cho luật bằng cách học từ dữ liệu một hàm chấm điểm trên các đặc trưng của tiến trình, chẳng hạn độ dài và độ hỗn loạn của dòng lệnh hay quan hệ cha -- con. Mục này trình bày ba nhóm kỹ thuật được dùng trong khóa luận: phân loại có giám sát bằng cây quyết định tăng cường, phát hiện bất thường học từ dữ liệu nền, và cách đánh giá mô hình khi mẫu tấn công chiếm tỷ lệ rất nhỏ.
 
 \paragraph{a) Phân loại có giám sát bằng LightGBM}
-LightGBM do Ke và cộng sự đề xuất \cite{ke2017lightgbm} thuộc nhóm cây quyết định tăng cường theo gradient. Các cây được xây dựng lần lượt, trong đó mỗi cây mới góp phần giảm sai số của mô hình hiện có. Gọi $h_m$ là cây ở vòng thứ $m$, $\eta$ là tốc độ học và $F_0$ là điểm ban đầu. Điểm tổng hợp sau $M$ vòng được biểu diễn bởi
+LightGBM do Ke và cộng sự đề xuất \cite{ke2017lightgbm} thuộc nhóm cây quyết định tăng cường theo gradient. Các cây được xây dựng lần lượt, mỗi cây mới học phần sai số mà các cây trước chưa giải thích được. Gọi $h_m$ là cây ở vòng thứ $m$, $\eta$ là tốc độ học và $F_0$ là điểm ban đầu; điểm tổng hợp sau $M$ vòng là
 
 \begin{equation}
     F_M(\mathbf{x}) = F_0 + \eta \sum_{m=1}^{M} h_m(\mathbf{x}).
     \label{eq:lightgbm}
 \end{equation}
 
-LightGBM ưu tiên tách lá đem lại mức giảm hàm mục tiêu lớn nhất. Cơ chế này cho phép kết hợp các điều kiện trên dữ liệu dạng bảng, chẳng hạn như độ dài dòng lệnh và ngữ cảnh cha con. Khi số tiến trình dương ít, cần giới hạn độ sâu, số lá và số mẫu tối thiểu tại lá để hạn chế việc học các trường hợp quá đặc thù.
-
-Trong mô hình LightGBM tĩnh của nhóm, entropy và độ dài dòng lệnh lần lượt chiếm khoảng 54,01\% và 39,81\% tổng độ lợi khi chia nút (Hình~\ref{fig:fd1-do-loi}). Hai thuộc tính này mô tả phân bố byte và kích thước của chuỗi lệnh. Tỷ trọng độ lợi cho biết cây đã dựa vào thuộc tính nào khi phân tách mẫu huấn luyện. Để biết mô hình có phân biệt được các tiến trình cùng ứng dụng hay không, cần kiểm tra riêng các lần chạy Firefox lành tính.
-
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=0.82\linewidth]{misc/fd1_do_loi_lightgbm.png}
-    \caption{Tỷ trọng độ lợi khi chia nút của các đặc trưng trong mô hình LightGBM tĩnh trên FiveDirections-1. Hình chỉ hiển thị các đặc trưng có độ lợi dương.}
-    \label{fig:fd1-do-loi}
-\end{figure}
+Khi phát triển cây, LightGBM chọn tách lá đem lại mức giảm hàm mục tiêu lớn nhất thay vì tách đều theo từng tầng. Cách tách này cho phép mô hình kết hợp các điều kiện trên dữ liệu dạng bảng, ví dụ một dòng lệnh dài đi cùng tiến trình cha là trình thông dịch. Khi số mẫu dương ít, độ sâu, số lá và số mẫu tối thiểu tại lá cần được giới hạn để mô hình không học thuộc các trường hợp quá đặc thù. Mô hình gồm các cây có độ sâu giới hạn nên chi phí suy diễn thấp, phù hợp để chạy trên điểm cuối.
 
 \paragraph{b) Phát hiện bất thường từ dữ liệu nền}
-Mạng tự mã hóa (Autoencoder, AE) học cách khôi phục véc-tơ đầu vào từ một biểu diễn có số chiều nhỏ hơn \cite{sakurada2014autoencoder}. Với đầu vào đã biến đổi $\mathbf{z}$ có $d$ thuộc tính và đầu ra tái tạo $\widehat{\mathbf{z}}$, điểm bất thường được tính bằng sai số bình phương trung bình $s_{\mathrm{AE}} = \|\mathbf{z} - \widehat{\mathbf{z}}\|_2^2/d$. Trong khi đó, Isolation Forest (IF) dùng các phép chia ngẫu nhiên để cô lập từng mẫu. Mẫu được cô lập sau ít phép chia thường có điểm bất thường cao hơn \cite{liu2008isolationforest}.
+Mạng tự mã hóa (Autoencoder -- AE) học cách khôi phục vectơ đầu vào từ một biểu diễn có số chiều nhỏ hơn \cite{sakurada2014autoencoder}. Với đầu vào đã biến đổi $\mathbf{z}$ có $d$ thuộc tính và đầu ra tái tạo $\widehat{\mathbf{z}}$, điểm bất thường là sai số bình phương trung bình $s_{\mathrm{AE}} = \|\mathbf{z} - \widehat{\mathbf{z}}\|_2^2/d$. Isolation Forest (IF) dùng các phép chia ngẫu nhiên để cô lập từng mẫu; mẫu được cô lập sau ít phép chia thì có điểm bất thường cao \cite{liu2008isolationforest}. Cả hai phương pháp chỉ cần dữ liệu nền, không cần mẫu tấn công. Đổi lại, điểm số chỉ phản ánh mức khác biệt so với nền: một thao tác hợp lệ nhưng ít gặp vẫn có thể nhận điểm cao, còn hành vi xâm nhập diễn ra trong một tiến trình quen thuộc có thể nhận điểm thấp nếu các đặc trưng quan sát được ít thay đổi.
 
-Trong khóa luận, AE và IF học từ chín đặc trưng tĩnh của các mẫu nền. Nhóm dùng nhãn của tập xác thực để chọn cấu hình cho từng phương pháp. Vì điểm số phản ánh mức độ khác biệt so với nền, việc diễn giải một cảnh báo còn phụ thuộc vào ngữ cảnh tiến trình. Một thao tác hợp lệ ít gặp vẫn có thể nhận điểm cao. Ngược lại, hành vi xâm nhập diễn ra trong tiến trình quen thuộc có thể nhận điểm thấp nếu các đặc trưng quan sát được ít thay đổi.
+\paragraph{c) Đánh giá khi lớp dương hiếm}
+Trong dữ liệu giám sát điểm cuối, mẫu tấn công chỉ chiếm một phần rất nhỏ so với hoạt động hợp lệ. Saito và Rehmsmeier \cite{saito2015precisionrecall} chỉ ra rằng trên dữ liệu mất cân bằng, đường precision -- recall cung cấp nhiều thông tin hơn đường ROC. Precision là tỷ lệ mẫu dương thật trong số các mẫu bị cảnh báo; recall là tỷ lệ mẫu dương được phát hiện trên tổng số mẫu dương. Khi số mẫu nền lớn, một tỷ lệ dương tính giả (FPR) nhỏ vẫn có thể tạo ra nhiều báo động giả hơn số cảnh báo đúng, và precision phản ánh trực tiếp điều này. Arp và cộng sự \cite{arp2022dos} tổng kết các sai lầm thường gặp khi áp dụng học máy trong an toàn thông tin, trong đó có việc mô hình học các tương quan tình cờ giữa dữ liệu và nhãn, và việc chia tập huấn luyện, kiểm thử làm rò rỉ thông tin. Hai nhận xét này định hướng cách chia dữ liệu và các phép kiểm tra trình bày ở Chương~\ref{chap:thucnghiem}.
 
-\paragraph{c) Điểm theo cửa sổ và cảnh báo theo tiến trình}
-Chín đặc trưng tĩnh mô tả dòng lệnh và quan hệ cha con nên có cùng giá trị ở mọi cửa sổ của một tiến trình. Bốn đặc trưng động gồm số tiến trình con trực tiếp được tạo trong cửa sổ, tuổi tiến trình tại thời điểm đóng cửa sổ, số luồng mới và tổng số sự kiện mở đối tượng do các luồng trực thuộc phát sinh. Nhánh LightGBM động vì vậy có thể cho các điểm khác nhau ở hai cửa sổ của cùng một tiến trình.
+\subsubsection{Triển khai mô hình trên điểm cuối}
+\label{subsubsec:onnx}
 
-Nhóm cảnh báo một tiến trình nếu ít nhất một cửa sổ của nó có điểm vượt ngưỡng. Theo quy tắc này, nhiều cửa sổ cảnh báo có thể quy về một tiến trình. Do đó, số cảnh báo sai theo cửa sổ và số tiến trình lành tính bị cảnh báo trả lời hai câu hỏi khác nhau khi đánh giá mô hình.
+Mô hình học máy thường được huấn luyện bằng Python, trong khi tác tử EDR là một chương trình C++ chạy thường trú. Để dùng mô hình trên tác tử mà không phải nhúng trình thông dịch Python cùng các thư viện huấn luyện, mô hình cần được chuyển sang một định dạng trung gian mà chương trình C++ đọc và suy diễn được.
 
-% TODO: \subsubsection{Triển khai mô hình trên điểm cuối (ONNX, lượng tử hóa INT8, ONNX Runtime)}
+\paragraph{a) Định dạng ONNX}
+ONNX (Open Neural Network Exchange) \cite{onnx} là định dạng mở biểu diễn mô hình dưới dạng một \emph{đồ thị tính toán}: mỗi nút là một toán tử chuẩn, cạnh là các tensor có kiểu và kích thước xác định, và đồ thị có các đầu vào, đầu ra được đặt tên. Tập toán tử được chia thành các miền (domain), mỗi miền có số phiên bản riêng gọi là \emph{opset}; một mô hình ghi rõ opset của từng miền nó dùng, nhờ đó môi trường suy diễn biết chính xác ngữ nghĩa của từng toán tử. Miền chuẩn \texttt{ai.onnx} chứa các toán tử cho mạng nơ-ron như nhân ma trận (\texttt{Gemm}) hay hàm kích hoạt (\texttt{Relu}). Miền \texttt{ai.onnx.ml} chứa các toán tử cho học máy truyền thống, trong đó mô hình tập cây được biểu diễn trọn vẹn bằng một toán tử duy nhất (\texttt{TreeEnsembleClassifier} hoặc \texttt{TreeEnsembleRegressor}) mang theo cấu trúc của mọi cây: chỉ số đặc trưng và ngưỡng tại từng nút, nút con, và giá trị tại lá. Vì vậy, suy diễn một mô hình LightGBM sau khi chuyển đổi vẫn là duyệt cây như trong Mục~\ref{subsubsec:ml-process}, không phải tính toán ma trận.
+
+\paragraph{b) Chuyển đổi mô hình}
+Việc chuyển một mô hình đã huấn luyện sang ONNX do các công cụ chuyển đổi đảm nhận, chẳng hạn ONNXMLTools \cite{onnxmltools} cho LightGBM và sklearn-onnx \cite{skl2onnx} cho các mô hình của scikit-learn như Isolation Forest. Công cụ đọc cấu trúc mô hình gốc và sinh đồ thị ONNX tương đương. Do khác biệt về kiểu số (ví dụ ngưỡng tại nút cây được lưu dưới dạng số thực 32 bit) và thứ tự phép tính, điểm số sau chuyển đổi có thể lệch rất nhỏ so với mô hình gốc; với mẫu có điểm nằm sát ngưỡng, độ lệch này có thể làm đổi quyết định phân lớp. Do đó, sau khi chuyển đổi cần đối chiếu đầu ra của hai bản trên cùng một tập vectơ mẫu.
+% TODO(Đức): xác nhận Autoencoder và mô hình xếp chồng được dựng bằng công cụ nào (tệp ONNX không ghi producer).
+
+\paragraph{c) ONNX Runtime}
+ONNX Runtime \cite{onnxruntime} là thư viện suy diễn mô hình ONNX, có giao diện lập trình C và C++. Quá trình dùng thư viện gồm hai bước. Bước thứ nhất là tạo một \emph{phiên} (session) từ tệp mô hình: thư viện kiểm tra đồ thị, áp dụng các phép tối ưu đồ thị như gộp toán tử và tính trước các nhánh hằng, rồi gán từng toán tử cho một \emph{bộ thực thi} (execution provider), ở đây là bộ thực thi trên CPU. Bước này tốn thời gian nên chỉ thực hiện một lần. Bước thứ hai là gọi suy diễn trên phiên đã tạo với tensor đầu vào, lặp lại cho mỗi mẫu. Phiên có các tùy chọn ảnh hưởng trực tiếp tới mức dùng tài nguyên: số luồng dùng để song song hóa bên trong một toán tử (intra-op) và giữa các toán tử (inter-op), mức tối ưu đồ thị, và việc dùng hay không dùng vùng nhớ đệm (memory arena) cấp phát trước cho tensor. Trên một điểm cuối, nơi tác tử phải chia sẻ CPU và bộ nhớ với các ứng dụng của người dùng, các tùy chọn này cần được chọn theo hướng giới hạn tài nguyên thay vì tối đa thông lượng. Cách tác tử cấu hình và sử dụng ONNX Runtime được trình bày ở Mục~\ref{subsec:ml-suydien}.
 
 \section{Các nghiên cứu liên quan}
 \subsection{Nghiên cứu trong nước}
+\label{subsec:nghiencuu-trongnuoc}
 
-Phạm Trần Tiến Đạt và cộng sự \cite{dat2025provshot} nghiên cứu trường hợp chỉ có ít mẫu huấn luyện. Phương pháp PROVSHOT học biểu diễn từ đồ thị truy vết nguồn gốc và được đánh giá trên StreamSpot, Unicorn và DARPA E3. Khóa luận cũng xét quan hệ giữa các tiến trình, nhưng biểu diễn quan hệ này bằng các thuộc tính của cặp cha con. Mỗi mẫu đầu vào khi đó là một véc-tơ ứng với một tiến trình trong một cửa sổ thời gian.
+Các công bố trong nước gần với đề tài nhất tập trung vào bài toán phát hiện mã độc và xâm nhập bằng học sâu, theo ba hướng: phân tích hành vi tiến trình trên điểm cuối Windows bằng mạng nơ-ron đồ thị, phân tích chuỗi lời gọi API của tệp thực thi, và học biểu diễn trên đồ thị phả hệ khi có ít mẫu huấn luyện. Phần trình bày dưới đây dựa trên phần tóm tắt và mô tả phương pháp do các tác giả công bố.
 
+\textbf{Phát hiện mã độc APT trên điểm cuối bằng mạng nơ-ron đồ thị.} Nhóm tác giả Cho Do Xuan và cộng sự có một chuỗi công bố về phát hiện mã độc APT trên điểm cuối. Trong \cite{xuan2022aptgin}, hành vi của mã độc được tổng hợp thành hồ sơ hành vi, biểu diễn dưới dạng đồ thị và phân loại bằng mạng Graph Isomorphism Network (GIN). Công trình \cite{xuan2022cognitive} chia bài toán thành ba bước: trích xuất hành vi của tiến trình, tổng hợp hành vi theo từng tiến trình bằng mô hình nhúng đồ thị dựa trên Graph Convolutional Network (GCN), và phát hiện mã độc bằng mô hình kết hợp mạng tích chập với cơ chế chú ý (CNN-Attention). Công trình \cite{xuan2023contrastive} tiếp tục biểu diễn hành vi mã độc thành đồ thị, dùng GIN và GCN để trích xuất vectơ đặc trưng, rồi kết hợp với các hàm mất mát học tương phản (N-pair, Contrastive, Triplet) để phân biệt tệp độc hại với tệp bình thường; theo các tác giả, tổ hợp GIN với N-pair Loss cho kết quả tốt hơn các tổ hợp còn lại. Hướng tiếp cận này gần với khóa luận ở chỗ cùng dùng dữ liệu hành vi của tiến trình trên điểm cuối Windows và cùng coi quan hệ giữa các hành vi là thông tin phát hiện. Khác biệt nằm ở mục tiêu: các công trình trên phân loại một tệp hoặc tiến trình sau khi đã thu đủ hồ sơ hành vi, còn phần tóm tắt không mô tả việc chạy mô hình thường trú trên điểm cuối, chi phí tài nguyên khi suy diễn, hay bước phản ứng sau khi phát hiện.
+
+\textbf{Phát hiện mã độc Windows từ chuỗi lời gọi API.} Phòng thí nghiệm An toàn thông tin (InSecLab), Trường Đại học Công nghệ Thông tin, có hai công bố gần đây theo hướng này. Bao và cộng sự \cite{bao2024apibert} tinh chỉnh mô hình ngôn ngữ BERT để biểu diễn quan hệ ngữ cảnh giữa các lời gọi API và dùng mô hình kết hợp CNN với xLSTM để phân loại các chuỗi API dài. Hien và cộng sự \cite{hien2026multimodal} lấy thông tin hàm API, gồm tên hàm và tham số, làm đặc trưng chính, bổ sung biểu diễn đồ thị và vectơ nhúng BERT sinh từ mô tả của API, rồi kết hợp nhiều nhánh mô hình trong một kiến trúc đa phương thức. Hai công trình này giải quyết bài toán phân loại tệp thực thi: đầu vào là toàn bộ chuỗi API của một mẫu, và kết quả được đánh giá trên tập dữ liệu thu sẵn.
+
+\textbf{Phát hiện xâm nhập trên đồ thị phả hệ với ít mẫu huấn luyện.} Phạm Trần Tiến Đạt và cộng sự \cite{dat2025provshot} đề xuất phương pháp PROVSHOT cho trường hợp chỉ có ít mẫu tấn công để huấn luyện. Phương pháp học biểu diễn của các thực thể từ đồ thị phả hệ và được đánh giá trên các tập StreamSpot, Unicorn và DARPA E3. Khóa luận cũng khai thác quan hệ giữa các tiến trình, nhưng không học trực tiếp trên đồ thị: quan hệ này được biểu diễn bằng các thuộc tính của cặp cha -- con, và mỗi mẫu đầu vào của mô hình là một vectơ đặc trưng dạng bảng của một tiến trình.
+
+Như vậy, các nghiên cứu trong nước đã có kết quả về mô hình học sâu cho mã độc và xâm nhập, nhưng đều đặt bài toán ở mức phân loại mẫu (tệp, tiến trình hoặc thực thể trên đồ thị) trên tập dữ liệu thu sẵn. Trong phạm vi khóa luận tìm hiểu được, chưa có công bố trong nước nào mô tả một tác tử EDR thu thập dữ liệu ETW và phát hiện theo luồng sự kiện ngay trên điểm cuối, sử dụng luật Sigma, hoặc kèm cơ chế phản ứng tự động.
 \subsection{Nghiên cứu ngoài nước}
+\label{subsec:nghiencuu-ngoainuoc}
 
-UNICORN của Han và cộng sự \cite{han2020unicorn} theo dõi sự thay đổi của đồ thị nguồn gốc theo thời gian để phát hiện hoạt động bất thường. MAGIC của Jia và cộng sự \cite{jia2024magic} học biểu diễn đồ thị bằng cách che một phần thông tin rồi huấn luyện mô hình khôi phục phần bị che. MAGIC còn khảo sát ảnh hưởng của từng thành phần và của ngưỡng phát hiện. Từ cách đánh giá này, nhóm đối chiếu nhánh chỉ dùng đặc trưng tĩnh, nhánh chỉ dùng hoạt động trong cửa sổ và phương án kết hợp hai nhánh.
+Các nghiên cứu liên quan được chia thành bốn nhóm theo cách sử dụng dữ liệu hành vi: (i) lần vết và tái dựng tấn công trên đồ thị phả hệ; (ii) phát hiện dựa trên luật hành vi trên đồ thị; (iii) phát hiện bất thường và học trên đồ thị; (iv) các công cụ áp dụng luật Sigma trên Windows và các đánh giá EDR thương mại. Với mỗi công trình, phần trình bày nêu ý tưởng, dữ liệu đánh giá, kết quả chính do tác giả báo cáo và những điểm cần lưu ý khi áp dụng cho một tác tử chạy trên điểm cuối Windows.
 
-Arp và cộng sự \cite{arp2022dos} chỉ ra rằng mô hình phát hiện xâm nhập có thể học những tương quan tình cờ giữa dữ liệu và nhãn. Trong FiveDirections-1, nếu các mẫu dương đều thuộc Firefox, việc phân biệt Firefox với các ứng dụng khác có thể che khuất sai số giữa các lần chạy của chính Firefox. Saito và Rehmsmeier \cite{saito2015precisionrecall} phân tích cách đọc kết quả khi lớp dương hiếm. Precision cho biết trong các cảnh báo có bao nhiêu phần là mẫu dương, còn Recall cho biết mô hình phát hiện được bao nhiêu phần trong tổng số mẫu dương. Hai tỷ lệ này giúp diễn giải tác động của ngưỡng cảnh báo khi số mẫu nền lớn.
+\subsubsection{Lần vết và tái dựng tấn công trên đồ thị phả hệ}
+\label{subsubsec:rw-tracing}
+
+\textbf{BackTracker} \cite{king2003backtracking} là công trình đặt nền móng cho hướng phân tích phả hệ (Mục~\ref{subsubsec:provenance}). Từ một dấu hiệu xâm nhập do quản trị viên phát hiện, chẳng hạn một tệp bị sửa đổi, BackTracker lần ngược đồ thị phụ thuộc giữa tiến trình, tệp và socket để tìm điểm xâm nhập ban đầu. Công cụ hoạt động sau sự cố và cần một điểm xuất phát do con người cung cấp; nó không tự phát hiện tấn công.
+
+\textbf{SLEUTH} \cite{hossain2017sleuth} chuyển bài toán này sang thời gian thực. Nhật ký kiểm toán từ Linux (auditd), FreeBSD (DTrace) và Windows (ETW) được chuyển về một biểu diễn chung và nạp vào đồ thị phụ thuộc lưu hoàn toàn trong bộ nhớ chính. Mỗi thực thể mang hai loại nhãn: nhãn tin cậy (dữ liệu đến từ nguồn đáng tin hay không) và nhãn bí mật (dữ liệu có nhạy cảm hay không); nhãn được lan truyền theo luồng thông tin, và các chính sách phát hiện cảnh báo khi dữ liệu kém tin cậy được thực thi hoặc khi dữ liệu nhạy cảm được gửi ra ngoài. Theo các tác giả, đồ thị dùng trung bình khoảng 10 byte cho mỗi sự kiện; 79 giờ nhật ký của một máy FreeBSD được xử lý trong 14 giây với 84~MB bộ nhớ, và từ 38,5 triệu sự kiện, SLEUTH rút ra đồ thị kịch bản tấn công chỉ gồm 130 sự kiện. Hệ thống được đánh giá trong một đợt diễn tập đối kháng do DARPA tổ chức trên các máy Windows, FreeBSD và Linux, với phần phân tích chạy trên một máy chủ riêng. SLEUTH giả định nhân hệ điều hành và hệ thống kiểm toán đáng tin cậy, và không có mã độc tồn tại từ trước khi bắt đầu giám sát; công trình tập trung vào phát hiện và tái dựng, không bao gồm bước ngăn chặn.
+
+Hai công trình trên cho thấy đồ thị phả hệ có thể được duy trì trong bộ nhớ với chi phí thấp cho mỗi sự kiện, và việc rút gọn đồ thị là điều kiện để kết quả phân tích có thể đọc được. Tác tử trong khóa luận kế thừa ý tưởng đồ thị trong bộ nhớ, nhưng đặt nó ngay trên điểm cuối thay vì trên máy chủ phân tích.
+
+\subsubsection{Phát hiện dựa trên luật hành vi trên đồ thị}
+\label{subsubsec:rw-rules}
+
+\textbf{HOLMES} \cite{milajerdi2019holmes} xây dựng trên nền SLEUTH và là công trình gần với hướng tiếp cận của khóa luận nhất. HOLMES ánh xạ các sự kiện mức thấp sang \emph{kỹ thuật, chiến thuật và quy trình} (TTP) bằng một tập luật viết tay; mỗi luật gồm loại sự kiện, điều kiện trên thực thể, mức nghiêm trọng và \emph{điều kiện tiên quyết}, ví dụ một TTP thuộc giai đoạn thiết lập chỗ đứng chỉ được tính khi trước đó đã có một TTP thuộc giai đoạn xâm nhập ban đầu nối với nó qua luồng thông tin. Các TTP khớp được kết nối thành \emph{đồ thị kịch bản mức cao} (high-level scenario graph -- HSG), trong đó nút là TTP và cạnh là luồng thông tin giữa các thực thể liên quan. Điểm đe dọa được tính bằng tích các mức nghiêm trọng của từng giai đoạn trong chuỗi tấn công APT, lũy thừa theo trọng số của giai đoạn, và cảnh báo được phát khi điểm vượt ngưỡng $\tau$. Để giảm báo động giả, HOLMES học từ các lần chạy sạch những TTP thường khớp với hoạt động hợp lệ cùng lượng dữ liệu đọc/ghi tương ứng.
+
+HOLMES được đánh giá trên chín kịch bản APT thuộc một đợt diễn tập của DARPA, chạy trên bảy máy gồm Ubuntu, FreeBSD và Windows~7 (dữ liệu Windows được thu bằng ETW), tổng cộng 20 ngày nhật ký, trong đó hoạt động tấn công chiếm dưới 0,001\% khối lượng dữ liệu. Nhật ký từ các máy được đẩy về máy chủ qua Kafka và HOLMES phân tích theo luồng. Với ngưỡng chọn trong một khoảng xác định từ chính tập dữ liệu, HOLMES phân tách hoàn toàn các đồ thị tấn công và đồ thị lành tính (precision và recall bằng 1); đồ thị kịch bản nhỏ hơn đồ thị phả hệ ban đầu khoảng 1875 lần. Thực nghiệm chạy trên máy chủ 8 lõi với 150~GB RAM, và bộ nhớ sử dụng tăng gần tuyến tính theo số bản ghi. Như vậy, HOLMES chứng minh rằng luật hành vi kết hợp với quan hệ nhân quả trên đồ thị có thể phát hiện APT với ít báo động giả, nhưng tập luật được viết tay, ngưỡng được hiệu chỉnh trên cùng dữ liệu đánh giá, và phần phân tích cần một máy chủ tập trung tài nguyên lớn.
+
+\textbf{POIROT} \cite{milajerdi2019poirot} của cùng nhóm tác giả giải quyết bài toán \emph{săn tìm mối đe dọa}: cho trước một báo cáo tình báo mối đe dọa (cyber threat intelligence -- CTI) mô tả một chiến dịch, xác định xem chiến dịch đó đã xảy ra trên hệ thống hay chưa. Các chỉ số trong báo cáo và quan hệ giữa chúng được chuyển thành một \emph{đồ thị truy vấn}, sau đó được chuyên gia tinh chỉnh thủ công; POIROT tìm phép gióng hàng (alignment) giữa đồ thị truy vấn và đồ thị phả hệ dựng từ nhật ký nhân (ETW, auditd, DTrace) theo một độ đo tương đồng, và cảnh báo khi điểm gióng hàng vượt ngưỡng. Trên mười chiến dịch tấn công gồm các báo cáo sự cố thực tế và đợt diễn tập của DARPA trên Linux, FreeBSD và Windows, POIROT tìm được tấn công trong đồ thị hàng triệu nút trong vài phút. Đây là công cụ hỗ trợ điều tra viên làm việc sau khi đã có báo cáo CTI, không phải cơ chế phát hiện và ngăn chặn tại thời điểm tấn công.
+
+\subsubsection{Phát hiện bất thường và học trên đồ thị}
+\label{subsubsec:rw-anomaly}
+
+\textbf{UNICORN} \cite{han2020unicorn} đi theo hướng ngược lại với HOLMES: phát hiện bất thường mà không cần luật hay mẫu tấn công định nghĩa trước. Các tác giả chỉ ra rằng luật so khớp cạnh được định nghĩa trước dễ bỏ sót các khai thác zero-day. UNICORN nhận đồ thị phả hệ toàn hệ thống dạng luồng từ CamFlow, một hệ thống thu thập phả hệ dựa trên Linux Security Modules, định kỳ tóm tắt lân cận của các nút thành biểu đồ tần suất, rồi nén thành \emph{bản phác thảo} (sketch) có kích thước cố định để biểu diễn hành vi dài hạn với bộ nhớ giới hạn. Mô hình hành vi bình thường được học trong một giai đoạn không có tấn công và được cập nhật khi hệ thống thay đổi; bản phác thảo lệch khỏi mô hình bị coi là bất thường. Trên tập StreamSpot, với cấu hình duyệt lân cận 3 bước, UNICORN đạt precision 0,98, recall 0,93 và accuracy 0,96, so với precision 0,74 và accuracy 0,66 của StreamSpot; hệ thống cũng được đánh giá trên ba tập dữ liệu DARPA TC (CADETS, ClearScope, THEIA). Bộ nhớ sử dụng tối đa khoảng 680~MB trong một thực nghiệm với cấu hình mặc định. Các tác giả nêu rõ giới hạn chung của phương pháp phát hiện bất thường: cần một giai đoạn mô hình hóa mà hệ thống được bảo đảm sạch, và mô hình phải bao quát đủ hành vi hợp lệ.
+
+\textbf{NoDoze} \cite{hassan2019nodoze} không phát hiện trực tiếp mà xếp hạng các cảnh báo do công cụ phát hiện khác sinh ra. Với mỗi cảnh báo, NoDoze dựng đồ thị phụ thuộc xung quanh, gán điểm bất thường cho từng sự kiện dựa trên tần suất xuất hiện của các sự kiện tương tự trong lịch sử của tổ chức, rồi lan truyền điểm trên đồ thị bằng một thuật toán khuếch tán. Trên 364 cảnh báo, NoDoze giảm 86\% số báo động giả mà chuyên viên phải xem xét. Công trình cho thấy báo động giả là vấn đề thực tế của các hệ thống phát hiện dựa trên luật, và ngữ cảnh đồ thị có thể giúp phân loại cảnh báo.
+
+\textbf{ATLAS} \cite{alsaheel2021atlas} và \textbf{ShadeWatcher} \cite{zeng2022shadewatcher} dùng học sâu trên dữ liệu phả hệ. ATLAS học mô hình chuỗi từ đồ thị nhân quả để, khi có một cảnh báo, xác định các nút thuộc cuộc tấn công và tái dựng diễn biến; trên mười cuộc tấn công APT, ATLAS đạt precision trung bình 91,06\%, recall 97,29\% và F1 93,76\%. ShadeWatcher coi tương tác giữa các thực thể hệ thống như tương tác giữa người dùng và sản phẩm trong hệ đề xuất, và cảnh báo những tương tác mà mô hình đánh giá là khó xảy ra. Cả hai đều cần dữ liệu huấn luyện và phục vụ phân tích tập trung hoặc điều tra sau cảnh báo.
+
+\textbf{MAGIC} \cite{jia2024magic} học biểu diễn đồ thị phả hệ theo cách tự giám sát: một phần thông tin của nút và cạnh bị che đi, và mô hình được huấn luyện để khôi phục phần bị che; các thực thể có biểu diễn khác xa dữ liệu lành tính bị coi là bất thường. Ngoài kết quả phát hiện, các tác giả khảo sát ảnh hưởng của từng thành phần trong mô hình và của ngưỡng phát hiện lên kết quả. Cách đánh giá tách riêng từng thành phần này được khóa luận áp dụng khi so sánh các nhánh đặc trưng của mô hình học máy (Chương~\ref{chap:thucnghiem}).
+
+\subsubsection{Luật Sigma trên Windows và đánh giá EDR thực tế}
+\label{subsubsec:rw-sigma}
+
+Trên Windows, luật Sigma thường được dùng trong các công cụ săn tìm và điều tra số chạy trên nhật ký đã lưu. \textbf{Zircolite} \cite{zircolite} làm phẳng các sự kiện từ tệp nhật ký EVTX, Sysmon hoặc auditd vào cơ sở dữ liệu SQLite, chuyển mỗi luật Sigma thành một truy vấn SQL và báo cáo các sự kiện khớp; công cụ hoạt động ngoại tuyến. \textbf{Hayabusa} \cite{hayabusa} và \textbf{Chainsaw} \cite{chainsaw} cũng áp dụng luật Sigma lên nhật ký sự kiện Windows để săn tìm mối đe dọa và dựng dòng thời gian sự cố. Các công cụ này chứng minh kho luật SigmaHQ áp dụng được trực tiếp cho dữ liệu Windows, nhưng đều xử lý nhật ký sau khi sự việc đã xảy ra và không gắn với cơ chế phản ứng.
+
+Về phía sản phẩm thương mại, Karantzas và Patsakis \cite{karantzas2021edr} thực thi một tập vectơ tấn công mô phỏng APT trên các sản phẩm EDR được chọn từ báo cáo của Gartner năm 2021. Kết quả cho thấy các sản phẩm này không ngăn chặn và không ghi nhận được phần lớn các vectơ tấn công đã thử, và chỉ một số ít sản phẩm phát hiện được tất cả các vectơ. Nghiên cứu này cho thấy việc dựa vào một cơ chế phát hiện duy nhất là chưa đủ, kể cả với các sản phẩm thương mại.
 
 \section{Nhận xét}
+\label{sec:nhanxet}
 
-Nhóm chọn LightGBM trên đặc trưng tĩnh làm mô hình chính và dùng AE, IF để đối chiếu với cách học từ dữ liệu nền. Đối với những lần khởi chạy có cùng đặc trưng tĩnh, nhóm khảo sát liệu hoạt động của tiến trình và các luồng trong cửa sổ 30 giây có cung cấp thêm thông tin phân biệt hay không. Việc so sánh dùng cùng phân hoạch theo định danh tiến trình (UUID) để các cửa sổ của một tiến trình luôn thuộc cùng một tập.
+Bảng~\ref{tab:related-work} tổng hợp các công trình ở Mục~\ref{subsec:nghiencuu-trongnuoc} và Mục~\ref{subsec:nghiencuu-ngoainuoc} theo các tiêu chí liên quan trực tiếp tới bài toán của khóa luận. Cột ``Vị trí phân tích'' ghi theo thiết lập thực nghiệm được mô tả trong bài báo; ô ghi ``không nêu'' nghĩa là bài báo không đề cập tới tiêu chí đó.
 
-Hai phép kiểm tra làm rõ giới hạn của cách chia theo UUID. Thứ nhất, nhóm tính riêng tỷ lệ cảnh báo sai trên các tiến trình Firefox nền để xem mô hình có phân biệt được hành vi trong cùng ứng dụng hay không. Thứ hai, các UUID khác nhau vẫn có thể có chung tổ tiên. Nhóm lần lượt giữ lại từng nhánh phả hệ dương để đánh giá và loại các mẫu cùng nhánh khỏi tập huấn luyện. Phép thử này cho biết kết quả phụ thuộc đến đâu vào những nhánh đã xuất hiện khi học, trong phạm vi máy và kịch bản được quan sát.
+\begin{table}[!htbp]
+    \centering
+    \caption{So sánh các nghiên cứu liên quan và hướng tiếp cận của khóa luận.}
+    \label{tab:related-work}
+    \renewcommand{\arraystretch}{1.2}
+    \footnotesize
+    \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{1.95cm}|>{\raggedright\arraybackslash}p{2.4cm}|>{\raggedright\arraybackslash}p{2.0cm}|>{\raggedright\arraybackslash}p{1.65cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{1.45cm}|}
+        \hline
+        \textbf{Công trình} & \textbf{Dữ liệu / nền tảng} & \textbf{Vị trí phân tích} & \textbf{Thời điểm} & \textbf{Cơ chế phát hiện} & \textbf{Phản ứng tự động} \\
+        \hline
+        Back\-Tracker \cite{king2003backtracking} & Nhật ký hệ thống, Linux & Máy phân tích & Sau sự cố & Lần ngược phụ thuộc từ điểm do người chỉ định & Không \\
+        \hline
+        SLEUTH \cite{hossain2017sleuth} & auditd, DTrace, ETW (Linux, FreeBSD, Windows) & Máy chủ phân tích & Thời gian thực & Lan truyền nhãn tin cậy/bí mật và chính sách & Không nêu \\
+        \hline
+        HOLMES \cite{milajerdi2019holmes} & auditd, DTrace, ETW (Linux, FreeBSD, Windows) & Máy chủ tập trung (Kafka) & Thời gian thực & Luật TTP viết tay và đồ thị kịch bản & Không nêu \\
+        \hline
+        POIROT \cite{milajerdi2019poirot} & auditd, DTrace, ETW & Máy phân tích & Săn tìm sau khi có CTI & Gióng hàng đồ thị truy vấn từ CTI & Không \\
+        \hline
+        UNICORN \cite{han2020unicorn} & CamFlow (Linux), DARPA TC & Không nêu & Thời gian thực & Phát hiện bất thường trên bản phác thảo đồ thị & Không nêu \\
+        \hline
+        NoDoze \cite{hassan2019nodoze} & Cảnh báo và đồ thị phụ thuộc & Máy phân tích & Sau cảnh báo & Xếp hạng cảnh báo theo tần suất lịch sử & Không \\
+        \hline
+        ATLAS \cite{alsaheel2021atlas} & Nhật ký kiểm toán & Máy phân tích & Sau cảnh báo & Học chuỗi có giám sát & Không \\
+        \hline
+        Shade\-Watcher \cite{zeng2022shadewatcher} & Nhật ký kiểm toán & Không nêu & Không nêu & Mô hình hệ đề xuất trên tương tác thực thể & Không nêu \\
+        \hline
+        MAGIC \cite{jia2024magic} & Đồ thị phả hệ, DARPA TC & Không nêu & Không nêu & Học biểu diễn đồ thị tự giám sát & Không nêu \\
+        \hline
+        Cho Do Xuan và cộng sự \cite{xuan2022aptgin, xuan2022cognitive, xuan2023contrastive} & Hồ sơ hành vi tiến trình (Windows) & Không nêu & Không nêu & GIN, GCN, CNN-Attention, học tương phản & Không nêu \\
+        \hline
+        InSecLab \cite{bao2024apibert, hien2026multimodal} & Chuỗi lời gọi API (Windows) & Không nêu & Phân loại mẫu & BERT, CNN-xLSTM, mô hình đa phương thức & Không nêu \\
+        \hline
+        PROVSHOT \cite{dat2025provshot} & Đồ thị phả hệ (StreamSpot, Unicorn, DARPA E3) & Không nêu & Phân loại mẫu & Học biểu diễn đồ thị với ít mẫu & Không nêu \\
+        \hline
+        Zircolite, Hayabusa, Chainsaw & Nhật ký EVTX (Windows) & Máy phân tích & Ngoại tuyến & Luật Sigma & Không \\
+        \hline
+        \textbf{Khóa luận} & ETW (Windows) & Tác tử trên điểm cuối & Thời gian thực & Luật Sigma biên dịch trước, mô hình học máy, mẫu đồ thị, hợp nhất điểm & Có (kết thúc cây tiến trình) \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+Bảng so sánh dẫn tới ba nhận xét.
+
+\textbf{Thứ nhất}, SLEUTH và HOLMES được đánh giá với phần phân tích chạy trên máy chủ riêng, còn UNICORN được đánh giá trên dữ liệu CamFlow của Linux và các tập DARPA TC. Một số công trình đã dùng dữ liệu ETW của Windows (SLEUTH, HOLMES, POIROT), nhưng ETW chỉ là một nguồn đầu vào được chuyển về máy chủ; giới hạn tài nguyên của một điểm cuối, như bộ nhớ dành cho đồ thị hay chi phí xử lý mỗi sự kiện, không phải là ràng buộc thiết kế của các hệ thống này.
+
+\textbf{Thứ hai}, các công trình trên tập trung vào phát hiện, tái dựng kịch bản hoặc xếp hạng cảnh báo cho chuyên viên phân tích. Bước ngăn chặn tự động, kèm các ràng buộc an toàn như không kết thúc tiến trình hệ thống thiết yếu, nằm ngoài phạm vi của chúng. Ở chiều ngược lại, các công cụ chạy luật Sigma trên Windows làm việc với nhật ký đã lưu, nên không thể phản ứng khi tấn công đang diễn ra.
+
+\textbf{Thứ ba}, hai hướng luật và bất thường có điểm mạnh, điểm yếu bổ sung cho nhau. Luật (HOLMES, Sigma) cho kết quả giải thích được và ít báo động giả khi được viết tốt, nhưng phụ thuộc vào tri thức chuyên gia và dễ bỏ sót kỹ thuật mới, như chính các tác giả UNICORN đã chỉ ra. Phát hiện bất thường và học máy (UNICORN, ATLAS, ShadeWatcher, MAGIC) không cần mẫu tấn công định nghĩa trước, nhưng cần một giai đoạn mô hình hóa sạch hoặc dữ liệu huấn luyện phù hợp với môi trường triển khai, và có thể sinh nhiều báo động giả, vấn đề mà NoDoze được đề xuất để giảm nhẹ. Các nghiên cứu trong nước (Mục~\ref{subsec:nghiencuu-trongnuoc}) cũng đi theo hướng học máy, tập trung vào phân loại mẫu trên tập dữ liệu thu sẵn. Kết quả của Karantzas và Patsakis \cite{karantzas2021edr} trên các sản phẩm thương mại cho thấy một cơ chế phát hiện đơn lẻ là chưa đủ.
+
+Từ ba nhận xét trên, khóa luận xác định hướng tiếp cận như sau. Toàn bộ quá trình thu thập, phân tích và phản ứng được đặt trong một tác tử chạy trên điểm cuối Windows, với đồ thị phả hệ duy trì trong bộ nhớ và được cắt tỉa để giữ mức dùng bộ nhớ ổn định (giải quyết nhận xét thứ nhất). Kho luật SigmaHQ được biên dịch trước thành mã C++ và áp dụng trực tiếp lên luồng sự kiện ETW, thay vì lên nhật ký đã lưu, và kết quả phát hiện được nối với một cơ chế phản ứng có danh sách cho phép (nhận xét thứ hai). Động cơ luật chạy song song với một mô hình học máy suy diễn cục bộ, và kết quả của hai tầng được hợp nhất cùng tín hiệu từ đồ thị thành một điểm rủi ro (nhận xét thứ ba). Mô hình học máy là cây quyết định tăng cường trên đặc trưng dạng bảng của tiến trình, thay vì học biểu diễn trên đồ thị như MAGIC hay PROVSHOT, vì chi phí suy diễn của một tập cây có độ sâu giới hạn phù hợp với ràng buộc tài nguyên của điểm cuối. Đổi lại, so với HOLMES hay UNICORN, tác tử chỉ dùng đồ thị cho ngữ cảnh gần của từng tiến trình (quan hệ cha -- con và một tập mẫu chuỗi tiến trình cố định) và không tái dựng chiến dịch tấn công kéo dài trên nhiều máy. Chi tiết các thành phần được trình bày ở Chương~\ref{chap:phuongphap}.
