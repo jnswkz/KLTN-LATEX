@@ -22,8 +22,50 @@ Các mẫu còn lại trong giai đoạn này được giả định là lành t
 \textbf{Phân hoạch và các phép kiểm tra.} Dữ liệu được chia theo UUID của tiến trình (Mục~\ref{sec:dongcoai}). Cách chia này có hai giới hạn, được kiểm tra riêng theo khuyến nghị của Arp và cộng sự \cite{arp2022dos}. Thứ nhất, nếu các mẫu dương đều thuộc Firefox, mô hình có thể chỉ học cách phân biệt Firefox với các ứng dụng khác; vì vậy tỷ lệ báo động giả được tính riêng trên các tiến trình Firefox lành tính. Thứ hai, các UUID khác nhau vẫn có thể có chung tổ tiên; vì vậy từng nhánh phả hệ dương lần lượt được giữ lại để đánh giá và các mẫu cùng nhánh bị loại khỏi tập huấn luyện. Phép thử này cho biết kết quả phụ thuộc đến đâu vào những nhánh đã xuất hiện khi học, trong phạm vi máy và kịch bản được quan sát.
 
 \subsection{Cấu hình thực nghiệm}
+\label{subsec:cauhinh-thucnghiem}
+
+Tiền xử lý, huấn luyện và kiểm thử ngoại tuyến được thực hiện bằng Python trên CPU của Kaggle. Môi trường huấn luyện sử dụng LightGBM 4.6.0, ONNX 1.23.2 và ONNX Runtime 1.32.0. Phiên kiểm thử cuối sử dụng ONNX Runtime 1.32.0, DuckDB 1.3.2, pandas 2.3.3 và NumPy 2.1.3. Các bảng Parquet sau khi ghép cho phép dùng lại cùng dữ liệu khi thay đổi đặc trưng hoặc phương pháp chấm điểm.
+
+Bảng~\ref{tab:fd1-phan-hoach} thống kê số cửa sổ và số tiến trình trong từng tập. Tập xác thực được dùng để chọn cấu hình. Tập hiệu chỉnh chỉ gồm mẫu nền và được dùng để xác định ngưỡng theo ngân sách FPR 0,4\%. Với mô hình xếp chồng, FPR trên tập hiệu chỉnh là 0,1635\% ở cấp cửa sổ và 0,3948\% ở cấp tiến trình. Các tỷ lệ trên tập kiểm thử được đo tại ngưỡng đã khóa theo quy trình ở Mục~\ref{sec:dongcoai}.
+
+% Nguồn: 02/splits.csv và 04/Fusion.json trong FD1_14_Hinh/so_lieu.
+\begin{table}[htbp]
+    \centering
+    \caption{Phân hoạch dữ liệu FiveDirections-1 theo UUID của tiến trình.}
+    \label{tab:fd1-phan-hoach}
+    \begin{tabular}{@{}lrrrr@{}}
+        \hline
+        Tập dữ liệu & Cửa sổ & Cửa sổ dương & Tiến trình & Tiến trình dương \\
+        \hline
+        Huấn luyện & 84\,612 & 36 & 26\,776 & 33 \\
+        Xác thực   & 13\,074 & 33 & 6\,715  & 29 \\
+        Hiệu chỉnh & 20\,183 & 0  & 5\,572  & 0  \\
+        Kiểm thử   & 22\,863 & 65 & 5\,634  & 62 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Trước khi mở tập kiểm thử, giao thức đã xác định LightGBM tĩnh là mô hình chính, mô hình xếp chồng là phương án so sánh và F1 cấp tiến trình là độ đo chính. Phiên kiểm thử nạp các tệp ONNX và ngưỡng đã khóa. Để đo độ trễ, mỗi lần gọi phiên ONNX Runtime nhận một vectơ đã trích xuất và trả về cả điểm lẫn nhãn. Hai tùy chọn số luồng trong và giữa các toán tử đều được đặt bằng 1. Sau 50 lượt khởi động, thời gian được ghi cho 500 lượt gọi bằng đồng hồ \texttt{perf\_counter\_ns} của Python. Phép đo này chỉ bao gồm lời gọi suy diễn. Chi phí trích xuất đặc trưng và thời gian chờ cửa sổ được xét riêng ở Mục~\ref{sec:chiphi}.
 
 \section{Độ đo đánh giá}
+\label{sec:domo-fd1}
+
+Quyết định tại cả hai cấp tuân theo~\eqref{eq:fd1-quyet-dinh}. Một cặp tiến trình -- cửa sổ được dự đoán dương khi điểm của nó lớn hơn ngưỡng đã khóa. Ở cấp tiến trình, điểm và nhãn tham chiếu của một UUID lần lượt là giá trị lớn nhất của các điểm và nhãn trên những cửa sổ được đánh giá của UUID đó. Độ đo cấp cửa sổ phản ánh số lần dự đoán dương theo thời gian, còn độ đo cấp tiến trình phản ánh số tiến trình riêng biệt cần xem xét.
+
+Gọi $\mathrm{TP}$ là số mẫu dương được phát hiện, $\mathrm{FP}$ là số mẫu nền bị báo động, $\mathrm{FN}$ là số mẫu dương bị bỏ sót và $\mathrm{TN}$ là số mẫu nền được dự đoán âm. Các độ đo tại ngưỡng đã khóa được tính như sau
+\begin{equation}
+    \begin{aligned}
+        \mathrm{Precision} &= \frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FP}}, &
+        \mathrm{Recall} &= \frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FN}}, \\
+        \mathrm{F1} &= \frac{2\mathrm{TP}}{2\mathrm{TP}+\mathrm{FP}+\mathrm{FN}}, &
+        \mathrm{FPR} &= \frac{\mathrm{FP}}{\mathrm{FP}+\mathrm{TN}}.
+    \end{aligned}
+    \label{eq:fd1-do-mo}
+\end{equation}
+
+Chỉ có 62 trong 5\,634 tiến trình kiểm thử mang nhãn dương. Với mức mất cân bằng này, một FPR nhỏ trên toàn tập vẫn có thể đi kèm nhiều báo động giả, nên kết quả xếp hạng được đọc cùng Precision, Recall và số báo động giả tại ngưỡng vận hành \cite{saito2015precisionrecall}. AP là tổng Precision có trọng số theo từng mức tăng của Recall, $\mathrm{AP}=\sum_i (R_i-R_{i-1})P_i$, với $P_i$ và $R_i$ là Precision và Recall tại điểm thứ $i$ khi duyệt theo Recall tăng dần. \acf{PR-AUC} được tính theo quy tắc hình thang. Hai cách tổng hợp có thể cho kết quả khác nhau \cite{sklearn_average_precision}. \acf{ROC-AUC} được tính từ đường biểu diễn Recall theo FPR khi thay đổi ngưỡng.
+
+FPR được báo cáo trên toàn bộ mẫu nền và trên riêng các tiến trình Firefox nền, vì mọi mẫu dương đều thuộc Firefox. Chi phí suy diễn được mô tả bằng dung lượng tệp ONNX theo KiB và hai phân vị độ trễ. P50 là trung vị, còn P95 là mốc mà khoảng 95\% lượt suy diễn trong phép đo có thời gian thực hiện không vượt quá.
 
 \section{Kết quả thực nghiệm}
 
@@ -40,6 +82,120 @@ Trong mô hình LightGBM tĩnh, entropy và độ dài dòng lệnh lần lượ
     \caption{Tỷ trọng độ lợi khi chia nút của các đặc trưng trong mô hình LightGBM tĩnh trên FiveDirections-1. Hình chỉ hiển thị các đặc trưng có độ lợi dương.}
     \label{fig:fd1-do-loi}
 \end{figure}
+
+\paragraph{Kết quả ở cấp tiến trình.}
+Bảng~\ref{tab:fd1-ket-qua-tien-trinh} trình bày kết quả kiểm thử của năm mô hình tại các ngưỡng đã khóa. Trong 62 tiến trình dương, LightGBM tĩnh phát hiện 55, còn mô hình xếp chồng phát hiện 59. Chuyển sang mô hình xếp chồng giảm bốn trường hợp bỏ sót và tăng tám báo động giả. Recall tăng từ 88,71\% lên 95,16\%, trong khi F1 giảm từ 85,27\% xuống 83,69\%. Cả hai có FPR tổng thể dưới 0,5\%. Cả năm mô hình đều có F1 cấp tiến trình dưới mục tiêu 92\%.
+
+% Nguồn: 05/test.csv, unit=process, slice=all hoặc firefox.
+\begin{table}[htbp]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \caption{Kết quả kiểm thử trên 5\,634 tiến trình tại ngưỡng đã khóa. Các độ đo được ghi theo phần trăm. FPR Firefox chỉ tính trên 32 tiến trình Firefox nền.}
+    \label{tab:fd1-ket-qua-tien-trinh}
+    \begin{tabular}{@{}lrrrrrrrr@{}}
+        \hline
+        Mô hình & TP & FP & FN & Precision & Recall & F1 & FPR & FPR Firefox \\
+        \hline
+        LightGBM tĩnh   & 55 & 12 & 7  & 82,09 & 88,71 & 85,27 & 0,2154 & 37,50 \\
+        Mô hình xếp chồng & 59 & 20 & 3  & 74,68 & 95,16 & 83,69 & 0,3589 & 34,38 \\
+        LightGBM động   & 51 & 83 & 11 & 38,06 & 82,26 & 52,04 & 1,4896 & 31,25 \\
+        Autoencoder     & 5  & 46 & 57 & 9,80  & 8,06  & 8,85  & 0,8256 & 18,75 \\
+        Isolation Forest & 4 & 67 & 58 & 5,63  & 6,45  & 6,02  & 1,2024 & 6,25 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+LightGBM động khi dùng độc lập phát hiện 51 tiến trình dương với 83 báo động giả. Autoencoder và Isolation Forest chỉ phát hiện lần lượt 5 và 4 tiến trình dương tại các ngưỡng đã khóa. Mức Recall này mô tả hai phương pháp học từ nền với bộ đặc trưng và cách lấy mẫu nền của thực nghiệm FiveDirections-1.
+
+Ở ngưỡng đã hiệu chỉnh theo ngân sách 0,4\%, cả LightGBM tĩnh và mô hình xếp chồng đều phát hiện 28 trong 29 tiến trình dương của tập xác thực, tương ứng Recall 96,55\%. FPR cấp tiến trình trên tập xác thực lần lượt là 0,1795\% và 0,3290\%.
+
+\paragraph{Chất lượng xếp hạng và đơn vị đánh giá.}
+Trong Bảng~\ref{tab:fd1-xep-hang-kiem-thu}, mô hình xếp chồng đạt ROC-AUC cao nhất ở cấp tiến trình, còn LightGBM tĩnh đạt AP và PR-AUC cao nhất. Riêng Autoencoder đạt ROC-AUC 0,9533, nhưng chỉ có 5 trong 62 tiến trình dương vượt ngưỡng. Chỉ số tổng hợp trên toàn đường cong vì vậy cần được đọc cùng kết quả tại ngưỡng đã chọn.
+
+% Nguồn: 05/test.csv, unit=process, slice=all.
+\begin{table}[htbp]
+    \centering
+    \caption{Chỉ số xếp hạng ở cấp tiến trình trên tập kiểm thử FiveDirections-1.}
+    \label{tab:fd1-xep-hang-kiem-thu}
+    \begin{tabular}{@{}lrrr@{}}
+        \hline
+        Mô hình & AP & PR-AUC & ROC-AUC \\
+        \hline
+        LightGBM tĩnh    & 0,7777 & 0,7631 & 0,9363 \\
+        Mô hình xếp chồng & 0,7580 & 0,7214 & 0,9983 \\
+        LightGBM động    & 0,5725 & 0,5180 & 0,9599 \\
+        Autoencoder      & 0,2738 & 0,1840 & 0,9533 \\
+        Isolation Forest & 0,0393 & 0,0275 & 0,7161 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Bảng~\ref{tab:fd1-ket-qua-cua-so} cho thấy thứ tự F1 của hai mô hình dẫn đầu thay đổi khi chuyển sang cấp cửa sổ. Ở cấp này, LightGBM tĩnh phát hiện 58 trong 65 cửa sổ dương và mô hình xếp chồng phát hiện 61. Số cửa sổ nền vượt ngưỡng tương ứng là 58 và 61. Riêng 58 cửa sổ nền bị LightGBM tĩnh báo động thuộc 12 UUID. Mức giảm từ 58 xuống 12 khi gộp theo UUID cho biết có bao nhiêu đối tượng riêng biệt cần xem xét.
+
+% Nguồn: 05/test.csv, unit=window, slice=all.
+\begin{table}[htbp]
+    \centering
+    \caption{Kết quả kiểm thử trên 22\,863 cửa sổ tại các ngưỡng đã khóa.}
+    \label{tab:fd1-ket-qua-cua-so}
+    \begin{tabular}{@{}lrrrrr@{}}
+        \hline
+        Mô hình & TP & FP & FN & F1 (\%) & FPR (\%) \\
+        \hline
+        LightGBM tĩnh    & 58 & 58    & 7  & 64,09 & 0,2544 \\
+        Mô hình xếp chồng & 61 & 61    & 4  & 65,24 & 0,2676 \\
+        LightGBM động    & 51 & 83    & 14 & 51,26 & 0,3641 \\
+        Autoencoder      & 5  & 1\,830 & 60 & 0,53  & 8,0270 \\
+        Isolation Forest & 4  & 91    & 61 & 5,00  & 0,3992 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\paragraph{Đối chiếu sau chuyển đổi ONNX.}
+Phép đối chiếu dùng cùng vectơ đầu vào và cùng ngưỡng cho hai cách tính điểm. Với LightGBM tĩnh, sai lệch điểm lớn nhất trên 4\,096 vectơ xác thực xấp xỉ $2{,}38\times 10^{-7}$, song 5 vectơ đổi nhãn khi so điểm với ngưỡng. Với mô hình xếp chồng, điểm từ đồ thị ONNX đã ghép trùng với điểm tính bằng công thức kết hợp hai đầu ra ONNX thành phần trên cả 33\,257 vectơ xác thực và hiệu chỉnh. Bảng~\ref{tab:fd1-doi-chieu-onnx} ghi số vectơ được đối chiếu, sai lệch tuyệt đối lớn nhất và số nhãn khác nhau. Các chỉ số kiểm thử được tính trực tiếp từ điểm ONNX của tệp mô hình đã khóa.
+
+% Nguồn: 02/export_checks.csv, FD1.json trong fd1_03_model.zip và 04/parity.csv.
+\begin{table}[htbp]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \caption{Đối chiếu điểm ONNX với điểm mô hình gốc, riêng mô hình xếp chồng đối chiếu với điểm kết hợp từ hai đồ thị ONNX thành phần.}
+    \label{tab:fd1-doi-chieu-onnx}
+    \begin{tabular}{@{}lrrr@{}}
+        \hline
+        Mô hình & Số vectơ & Sai lệch lớn nhất & Số nhãn khác \\
+        \hline
+        LightGBM tĩnh    & 4\,096  & $2{,}38\times 10^{-7}$ & 5 \\
+        Mô hình xếp chồng & 33\,257 & $0$                   & 0 \\
+        LightGBM động    & 33\,257 & $1{,}34\times 10^{-7}$ & 0 \\
+        Autoencoder      & 4\,096  & $3{,}73\times 10^{-9}$ & 0 \\
+        Isolation Forest & 4\,096  & $2{,}09\times 10^{-7}$ & 0 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\paragraph{Dung lượng và độ trễ suy diễn.}
+Bảng~\ref{tab:fd1-chi-phi} sử dụng số đo của phiên kiểm thử cuối, với điều kiện đo ở Mục~\ref{subsec:cauhinh-thucnghiem}. LightGBM tĩnh có P95 thấp nhất, 17,00~$\mu$s, so với 64,84~$\mu$s của mô hình xếp chồng. Autoencoder có tệp nhỏ nhất nhưng P95 đạt 30,12~$\mu$s. Isolation Forest có P95 xấp xỉ 2,18~ms. Khi đủ thông tin tiến trình, nhánh tĩnh có thể chấm điểm theo sự kiện. Mô hình xếp chồng còn phải đợi cửa sổ đóng, với phần chờ trong cửa sổ có thể gần 30 giây (Mục~\ref{subsec:ml-suydien}).
+
+% Nguồn: 05/latency.csv, 02/export_checks.csv, FD1.json và 04/Fusion.json.
+\begin{table}[htbp]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \caption{Dung lượng, opset và độ trễ suy diễn một vectơ trên CPU Kaggle. Dấu gạch ngang chỉ miền toán tử không có trong tệp ONNX.}
+    \label{tab:fd1-chi-phi}
+    \begin{tabular}{@{}lrrrrr@{}}
+        \hline
+        Mô hình & KiB & \texttt{ai.onnx} & \texttt{ai.onnx.ml} & P50 ($\mu$s) & P95 ($\mu$s) \\
+        \hline
+        LightGBM tĩnh    & 39,62  & 9  & 1 & 15,25    & 17,00 \\
+        Mô hình xếp chồng & 69,24  & 9  & 1 & 24,93    & 64,84 \\
+        LightGBM động    & 29,08  & 9  & 1 & 32,31    & 53,53 \\
+        Autoencoder      & 3,80   & 15 & -- & 24,54    & 30,12 \\
+        Isolation Forest & 720,86 & 15 & 3 & 1\,866{,}09 & 2\,176{,}13 \\
+        \hline
+    \end{tabular}
+\end{table}
 % Có thể chèn bảng kết quả:
 % \begin{table}[H]
 %     \centering
@@ -55,3 +211,17 @@ Trong mô hình LightGBM tĩnh, entropy và độ dài dòng lệnh lần lượ
 % \end{table}
 
 \section{Phân tích và thảo luận}
+\label{sec:thao-luan-fd1}
+
+\paragraph{Báo động giả trên Firefox nền.}
+Toàn bộ 12 báo động giả của LightGBM tĩnh ở cấp tiến trình đều thuộc Firefox. Tỷ lệ là 12 trên 5\,572 tiến trình nền (0,2154\%) khi xét toàn bộ ứng dụng và 12 trên 32 tiến trình Firefox nền (37,50\%) khi xét riêng trình duyệt. Hai tỷ lệ có cùng tử số vì 5\,540 tiến trình nền của các ứng dụng khác đều nằm dưới hoặc bằng ngưỡng. Mô hình xếp chồng báo động trên 11 trong 32 tiến trình Firefox nền (34,38\%) và 9 tiến trình nền thuộc ứng dụng khác. Một tiến trình trong tập Firefox nền làm tỷ lệ thay đổi 3,125 điểm phần trăm. Do đó, chênh lệch giữa 12 và 11 báo động trong tập này cần được kiểm tra trên nhiều lần chạy Firefox hơn.
+
+Ở cấp cửa sổ, cả 58 cửa sổ Firefox nền có tên tiến trình cha đều vượt ngưỡng LightGBM tĩnh. Cả 37 cửa sổ Firefox nền thiếu tên tiến trình cha đều nằm dưới hoặc bằng ngưỡng. Kết hợp với kết quả độ lợi ở Hình~\ref{fig:fd1-do-loi}, quan sát này gợi ý mô hình có thể dựa vào dấu hiệu khởi chạy hoặc mức độ đầy đủ của nhật ký. Arp và cộng sự \cite{arp2022dos} lưu ý rằng một mô hình an toàn thông tin có thể học tương quan giữa nhãn và đặc điểm của dữ liệu thu thập. Trong trường hợp này, cần đối chiếu các phiên Firefox lành tính và bị xâm nhập có cùng kiểu tiến trình cha, cách khởi chạy và điều kiện thu thập để kiểm tra giả thuyết đó.
+
+\paragraph{Vai trò của nhánh động.}
+Tại ngưỡng riêng của từng nhánh LightGBM, 44 trong 62 tiến trình dương được cả hai nhánh phát hiện. Có 11 tiến trình chỉ do nhánh tĩnh phát hiện và 7 tiến trình chỉ do nhánh động phát hiện. Kết quả này cho thấy hai nhánh phát hiện những tập tiến trình dương khác nhau trước khi kết hợp điểm.
+
+Trong phép xác thực giữ lại từng nhánh phả hệ dương, mô hình được huấn luyện lại sau khi loại các mẫu huấn luyện của nhánh tương ứng. Tại các ngưỡng tạm kiểm soát FPR ở cả hai cấp, LightGBM tĩnh và mô hình xếp chồng lần lượt phát hiện 1 và 9 trong 10 UUID ở nhánh thứ nhất, 4 và 8 trong 19 UUID ở nhánh thứ hai. Kết quả gợi ý việc bổ sung đặc trưng động có thể cải thiện Recall khi đổi nhánh phả hệ. Phép xác thực chỉ gồm hai nhánh và việc giữ lại từng nhánh đồng thời làm giảm số mẫu dương dùng để huấn luyện.
+
+\paragraph{Lựa chọn mô hình cho tác tử.}
+LightGBM tĩnh được chọn làm mô hình chính trước khi kiểm thử. Kết quả ở các bảng~\ref{tab:fd1-ket-qua-tien-trinh} và~\ref{tab:fd1-chi-phi} cho thấy lựa chọn này đạt F1 cấp tiến trình cao hơn, tạo ít báo động giả hơn và có P95 thấp hơn mô hình xếp chồng. Mô hình xếp chồng phù hợp để khảo sát trong trường hợp chi phí bỏ sót cao hơn chi phí xem xét thêm báo động. Điểm của phương án này sử dụng hai bộ đếm luồng được tổng hợp từ CDM. Tác tử Windows tính hai đại lượng xấp xỉ từ ETW (Mục~\ref{subsec:ml-suydien}), nên một hành vi có thể tạo các vectơ đầu vào khác nhau giữa hai môi trường dù sử dụng cùng tệp ONNX.

@@ -4,6 +4,22 @@
 \section{Kết luận}
 % Tóm tắt những gì đã đạt được so với mục tiêu ở Chương~\ref{chap:tongquan}.
 
+Khóa luận trình bày kiến trúc tác tử EDR trên Windows, từ thu thập và chuẩn hóa sự kiện ETW đến cập nhật đồ thị phả hệ, phát hiện và phản ứng tại điểm cuối. Đối với mục tiêu xây dựng thành phần học máy, khóa luận thiết lập quy trình từ nhật ký Avro đến mô hình ONNX. Quy trình ghép sự kiện theo UUID, tổng hợp cửa sổ 30 giây, gán nhãn theo bằng chứng và dùng một tập mẫu nền riêng để hiệu chỉnh ngưỡng. Việc lưu dữ liệu trung gian ở định dạng Parquet cho phép so sánh các mô hình trên cùng một phân hoạch.
+
+LightGBM tĩnh là mô hình chính của gói bàn giao. Trên tập kiểm thử FiveDirections-1, mô hình đạt F1 cấp tiến trình 85,27\%, FPR tổng thể 0,2154\% và P95 suy diễn 17,00~$\mu$s trên CPU Kaggle. Mô hình xếp chồng tăng Recall từ 88,71\% lên 95,16\% và tăng số báo động giả từ 12 lên 20 tiến trình. Autoencoder và Isolation Forest phát hiện lần lượt 8,06\% và 6,45\% số tiến trình dương tại các ngưỡng đã khóa (Bảng~\ref{tab:fd1-ket-qua-tien-trinh}). Trong phép kiểm thử ngoại tuyến, LightGBM tĩnh và mô hình xếp chồng đều đạt mốc FPR tổng thể dưới 0,5\%. F1 cấp tiến trình của cả hai vẫn dưới mốc 92\%.
+
 \section{Hạn chế}
 
+Dữ liệu thực nghiệm học máy đến từ một máy Windows trong một đợt diễn tập. Nhãn dương dựa trên bằng chứng liên lạc với máy chủ điều khiển của Firefox tại từng cửa sổ. Các cửa sổ thuộc tiến trình bị xâm nhập nhưng chưa có đủ bằng chứng tại thời điểm đó được loại khỏi phép đánh giá. Mẫu nền được lấy từ nhật ký lịch sử và được giả định là lành tính. Vì vậy, Precision và Recall trong Chương~\ref{chap:thucnghiem} phụ thuộc vào phạm vi của nhãn tham chiếu và cách chọn mẫu nền.
+
+Phân hoạch theo UUID giữ các cửa sổ của một tiến trình trong cùng một tập. Những tiến trình khác UUID vẫn có thể cùng nguồn khởi chạy hoặc cùng nhánh phả hệ. Tập kiểm thử chỉ có 32 tiến trình Firefox nền, và FPR trên nhóm này cao hơn FPR trên toàn bộ mẫu nền (Mục~\ref{sec:thao-luan-fd1}). Khả năng khái quát sang ứng dụng, máy hoặc chiến dịch khác còn cần được kiểm chứng.
+
+Phép đo độ trễ trên Kaggle bắt đầu khi vectơ đặc trưng đã sẵn sàng. Kết quả này chỉ xác nhận chi phí gọi mô hình trong điều kiện đo ở Mục~\ref{subsec:cauhinh-thucnghiem}. Mục tiêu phản ứng dưới 100~ms trên Windows, mức sử dụng CPU và bộ nhớ dài hạn, cũng như số sự kiện mất khi có tải, cần phép đo trên toàn tác tử. Phép đối chiếu ONNX dùng cùng vectơ đầu vào, còn sự tương đương giữa vectơ tạo từ CDM và vectơ tạo từ ETW cần được kiểm tra trên dữ liệu thu từ tác tử.
+
 \section{Hướng phát triển}
+
+Tập đối chứng cần thêm các phiên Firefox lành tính có kiểu dòng lệnh, tiến trình cha và mức độ đầy đủ của nhật ký tương tự các phiên mang nhãn dương. Đối chiếu với nguồn chú giải độc lập theo UUID và thời gian sẽ giúp tìm các cửa sổ có hành vi xâm nhập chưa được phản ánh bởi chỉ báo liên lạc với máy chủ điều khiển. Khi có dữ liệu từ máy hoặc chiến dịch mới, có thể giữ riêng toàn bộ máy hoặc chiến dịch làm tập kiểm thử để đánh giá khả năng khái quát.
+
+Trên Windows, cần dùng các phiên hoạt động có kiểm soát để đối chiếu từng thành phần của vectơ đặc trưng trước khi so sánh điểm và nhãn do ONNX Runtime trả về. Hai đặc trưng về luồng cần được kiểm tra trước vì các bộ đếm từ ETW có ý nghĩa khác các bộ đếm từ CDM. Kết quả đối chiếu sẽ cho biết đặc trưng nào có thể giữ nguyên, đặc trưng nào cần thay thế và trường hợp nào cần huấn luyện lại mô hình.
+
+Để đánh giá chi phí vận hành, có thể chạy tác tử ở chế độ chỉ ghi nhận trên tải làm việc lành tính kéo dài. Các đại lượng cần ghi gồm số tiến trình bị báo động theo ứng dụng, số báo động lặp, độ trễ từ sự kiện đến quyết định, mức sử dụng CPU, bộ nhớ và số sự kiện ETW bị mất. Trường \texttt{EventsLost} trong thống kê phiên ETW cho biết số sự kiện phiên đã không ghi nhận \cite{ms_etw_trace_properties}. Để đo mức bỏ sót trên Windows, cần đánh giá thêm trên nhật ký ETW đã có nhãn. Kết quả từ hai phép đo cho phép cân nhắc mức giảm bỏ sót cùng thời gian chờ cửa sổ và số báo động tăng thêm.
