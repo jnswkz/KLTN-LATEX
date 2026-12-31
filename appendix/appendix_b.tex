@@ -1,1 +1,235 @@
-\chapter{Phụ lục B}
+\chapter{Kịch bản Atomic Red Team đã chạy}
+\label{app:atomic}
+
+Phụ lục này liệt kê các kịch bản của bộ Atomic Red Team \cite{atomicredteam} mà công cụ chạy đã gọi trong phiên tấn công giả lập (Mục~\ref{subsec:dichvu-moitruong}), lấy từ nhật ký của từng kỹ thuật. Với mỗi kỹ thuật, công cụ chạy mọi kịch bản Windows theo thứ tự số hiệu, sau khi đã tải tệp phụ trợ, và dọn dẹp sau khi chạy. Tổng cộng có 188 kịch bản, trong đó 149 kịch bản thuộc 12 kỹ thuật được đánh giá. Khung giờ ghi cạnh mỗi kỹ thuật là thời điểm bắt đầu và kết thúc chạy theo giờ UTC; phiên bắt đầu lúc 06:30:53 UTC và dữ liệu được cắt lúc 07:44:31 UTC (phút 73,6). Tên kịch bản giữ nguyên như trong bộ Atomic Red Team. Nhật ký chỉ cho biết kịch bản đã được gọi, không cho biết từng kịch bản có hoàn thành thao tác tấn công hay không, vì một số kịch bản cần điều kiện mà máy đo không có, như máy đích từ xa hay ứng dụng Office.
+
+{\footnotesize
+\begin{longtable}{@{}lp{11.5cm}@{}}
+    \caption[Kịch bản Atomic Red Team đã chạy]{Kịch bản Atomic Red Team đã chạy trong phiên tấn công giả lập.}
+    \label{tab:app-atomic} \\
+    \hline
+    Số hiệu & Tên kịch bản \\
+    \hline
+    \endfirsthead
+    \hline
+    Số hiệu & Tên kịch bản \\
+    \hline
+    \endhead
+    \multicolumn{2}{@{}l}{\textbf{T1059.001}, 21 kịch bản, 06:43:44--06:50:55 UTC} \\
+    \texttt{T1059.001-1} & Mimikatz \\
+    \texttt{T1059.001-2} & Run BloodHound from local disk \\
+    \texttt{T1059.001-3} & Run Bloodhound from Memory using Download Cradle \\
+    \texttt{T1059.001-4} & Mimikatz - Cradlecraft PsSendKeys \\
+    \texttt{T1059.001-5} & Invoke-AppPathBypass \\
+    \texttt{T1059.001-6} & Powershell MsXml COM object - with prompt \\
+    \texttt{T1059.001-7} & Powershell XML requests \\
+    \texttt{T1059.001-8} & Powershell invoke mshta.exe download \\
+    \texttt{T1059.001-10} & PowerShell Fileless Script Execution \\
+    \texttt{T1059.001-11} & NTFS Alternate Data Stream Access \\
+    \texttt{T1059.001-12} & PowerShell Session Creation and Use \\
+    \texttt{T1059.001-13} & ATHPowerShellCommandLineParameter -Command parameter variations \\
+    \texttt{T1059.001-14} & ATHPowerShellCommandLineParameter -Command parameter variations with encoded arguments \\
+    \texttt{T1059.001-15} & ATHPowerShellCommandLineParameter -EncodedCommand parameter variations \\
+    \texttt{T1059.001-16} & ATHPowerShellCommandLineParameter -EncodedCommand parameter variations with encoded arguments \\
+    \texttt{T1059.001-17} & PowerShell Command Execution \\
+    \texttt{T1059.001-18} & PowerShell Invoke Known Malicious Cmdlets \\
+    \texttt{T1059.001-19} & PowerUp Invoke-AllChecks \\
+    \texttt{T1059.001-20} & Abuse Nslookup with DNS Records \\
+    \texttt{T1059.001-21} & SOAPHound - Dump BloodHound Data \\
+    \texttt{T1059.001-22} & SOAPHound - Build Cache \\
+    \hline
+    \multicolumn{2}{@{}l}{\textbf{T1059.003}, 6 kịch bản, 06:51:22--06:53:25 UTC} \\
+    \texttt{T1059.003-1} & Create and Execute Batch Script \\
+    \texttt{T1059.003-2} & Writes text to a file and displays it. \\
+    \texttt{T1059.003-3} & Suspicious Execution via Windows Command Shell \\
+    \texttt{T1059.003-4} & Simulate BlackByte Ransomware Print Bombing \\
+    \texttt{T1059.003-5} & Command Prompt read contents from CMD file and execute \\
+    \texttt{T1059.003-6} & Command prompt writing script to file then executes it \\
+    \hline
+    \multicolumn{2}{@{}l}{\textbf{T1059.005}, 3 kịch bản, 06:53:48--06:56:40 UTC} \\
+    \texttt{T1059.005-1} & Visual Basic script execution to gather local computer information \\
+    \texttt{T1059.005-2} & Encoded VBS code execution \\
+    \texttt{T1059.005-3} & Extract Memory via VBA \\
+    \hline
+    \multicolumn{2}{@{}l}{\textbf{T1047}, 12 kịch bản, 07:04:05--07:04:09 UTC} \\
+    \texttt{T1047-1} & WMI Reconnaissance Users \\
+    \texttt{T1047-2} & WMI Reconnaissance Processes \\
+    \texttt{T1047-3} & WMI Reconnaissance Software \\
+    \texttt{T1047-4} & WMI Reconnaissance List Remote Services \\
+    \texttt{T1047-5} & WMI Execute Local Process \\
+    \texttt{T1047-6} & WMI Execute Remote Process \\
+    \texttt{T1047-7} & Create a Process using WMI Query and an Encoded Command \\
+    \texttt{T1047-8} & Create a Process using obfuscated Win32\_Process \\
+    \texttt{T1047-9} & WMI Execute rundll32 \\
+    \texttt{T1047-10} & Application uninstall using WMIC \\
+    \texttt{T1047-11} & Impacket wmiexec.py \\
+    \texttt{T1047-12} & AveMaria/Warzone program.bat WMIC Process Creation \\
+    \hline
+    \multicolumn{2}{@{}l}{\textbf{T1053.005}, 14 kịch bản, 07:05:04--07:06:39 UTC} \\
+    \texttt{T1053.005-1} & Scheduled Task Startup Script \\
+    \texttt{T1053.005-2} & Scheduled task Local \\
+    \texttt{T1053.005-3} & Scheduled task Remote \\
+    \texttt{T1053.005-4} & Powershell Cmdlet Scheduled Task \\
+    \texttt{T1053.005-5} & Task Scheduler via VBA \\
+    \texttt{T1053.005-6} & WMI Invoke-CimMethod Scheduled Task \\
+    \texttt{T1053.005-7} & Scheduled Task Executing Base64 Encoded Commands From Registry \\
+    \texttt{T1053.005-8} & Import XML Schedule Task with Hidden Attribute \\
+    \texttt{T1053.005-9} & PowerShell Modify A Scheduled Task \\
+    \texttt{T1053.005-10} & Scheduled Task (''Ghost Task'') via Registry Key Manipulation \\
+    \texttt{T1053.005-11} & Scheduled Task Persistence via CompMgmt.msc \\
+    \texttt{T1053.005-12} & Scheduled Task Persistence via Eventviewer.msc \\
+    \texttt{T1053.005-13} & Turla Topinambour Dropper and Scheduled Task Persistence \\
+    \texttt{T1053.005-14} & Turla KopiLuwak Scheduled Task for JavaScript Stager \\
+    \hline
+    \multicolumn{2}{@{}l}{\textbf{T1547.001}, 21 kịch bản, 07:07:34--07:07:42 UTC} \\
+    \texttt{T1547.001-1} & Reg Key Run \\
+    \texttt{T1547.001-2} & Reg Key RunOnce \\
+    \texttt{T1547.001-3} & PowerShell Registry RunOnce \\
+    \texttt{T1547.001-4} & Suspicious vbs file run from startup Folder \\
+    \texttt{T1547.001-5} & Suspicious jse file run from startup Folder \\
+    \texttt{T1547.001-6} & Suspicious bat file run from startup Folder \\
+    \texttt{T1547.001-7} & Add Executable Shortcut Link to User Startup Folder \\
+    \texttt{T1547.001-8} & Add persistance via Recycle bin \\
+    \texttt{T1547.001-9} & SystemBC Malware-as-a-Service Registry \\
+    \texttt{T1547.001-10} & Change Startup Folder - HKLM Modify User Shell Folders Common Startup Value \\
+    \texttt{T1547.001-11} & Change Startup Folder - HKCU Modify User Shell Folders Startup Value \\
+    \texttt{T1547.001-12} & HKCU - Policy Settings Explorer Run Key \\
+    \texttt{T1547.001-13} & HKLM - Policy Settings Explorer Run Key \\
+    \texttt{T1547.001-14} & HKLM - Append Command to Winlogon Userinit KEY Value \\
+    \texttt{T1547.001-15} & HKLM - Modify default System Shell - Winlogon Shell KEY Value \\
+    \texttt{T1547.001-16} & secedit used to create a Run key in the HKLM Hive \\
+    \texttt{T1547.001-17} & Modify BootExecute Value \\
+    \texttt{T1547.001-18} & Allowing custom application to execute during new RDP logon session \\
+    \texttt{T1547.001-19} & Creating Boot Verification Program Key for application execution during successful boot \\
+    \texttt{T1547.001-20} & Add persistence via Windows Context Menu \\
+    \texttt{T1547.001-21} & Turla Mosquito Run Key Persistence via rundll32 DLL Export \\
+    \hline
+    \multicolumn{2}{@{}l}{\textbf{T1218.005}, 10 kịch bản, 07:08:10--07:10:40 UTC} \\
+    \texttt{T1218.005-1} & Mshta executes JavaScript Scheme Fetch Remote Payload With GetObject \\
+    \texttt{T1218.005-2} & Mshta executes VBScript to execute malicious command \\
+    \texttt{T1218.005-3} & Mshta Executes Remote HTML Application (HTA) \\
+    \texttt{T1218.005-4} & Invoke HTML Application - Jscript Engine over Local UNC Simulating Lateral Movement \\
+    \texttt{T1218.005-5} & Invoke HTML Application - Jscript Engine Simulating Double Click \\
+    \texttt{T1218.005-6} & Invoke HTML Application - Direct download from URI \\
+    \texttt{T1218.005-7} & Invoke HTML Application - JScript Engine with Rundll32 and Inline Protocol Handler \\
+    \texttt{T1218.005-8} & Invoke HTML Application - JScript Engine with Inline Protocol Handler \\
+    \texttt{T1218.005-9} & Invoke HTML Application - Simulate Lateral Movement over UNC Path \\
+    \texttt{T1218.005-10} & Mshta used to Execute PowerShell \\
+    \hline
+    \multicolumn{2}{@{}l}{\textbf{T1218.010}, 5 kịch bản, 07:11:03--07:12:30 UTC} \\
+    \texttt{T1218.010-1} & Regsvr32 local COM scriptlet execution \\
+    \texttt{T1218.010-2} & Regsvr32 remote COM scriptlet execution \\
+    \texttt{T1218.010-3} & Regsvr32 local DLL execution \\
+    \texttt{T1218.010-4} & Regsvr32 Registering Non DLL \\
+    \texttt{T1218.010-5} & Regsvr32 Silent DLL Install Call DllRegisterServer \\
+    \hline
+    \multicolumn{2}{@{}l}{\textbf{T1218.011}, 16 kịch bản, 07:13:15--07:25:09 UTC} \\
+    \texttt{T1218.011-1} & Rundll32 execute JavaScript Remote Payload With GetObject \\
+    \texttt{T1218.011-2} & Rundll32 execute VBscript command \\
+    \texttt{T1218.011-3} & Rundll32 execute VBscript command using Ordinal number \\
+    \texttt{T1218.011-4} & Rundll32 advpack.dll Execution \\
+    \texttt{T1218.011-5} & Rundll32 ieadvpack.dll Execution \\
+    \texttt{T1218.011-6} & Rundll32 syssetup.dll Execution \\
+    \texttt{T1218.011-7} & Rundll32 setupapi.dll Execution \\
+    \texttt{T1218.011-8} & Execution of HTA and VBS Files using Rundll32 and URL.dll \\
+    \texttt{T1218.011-9} & Launches an executable using Rundll32 and pcwutl.dll \\
+    \texttt{T1218.011-10} & Execution of non-dll using rundll32.exe \\
+    \texttt{T1218.011-11} & Rundll32 with Ordinal Value \\
+    \texttt{T1218.011-12} & Rundll32 with Control\_RunDLL \\
+    \texttt{T1218.011-13} & Rundll32 with desk.cpl \\
+    \texttt{T1218.011-14} & Running DLL with .init extension and function \\
+    \texttt{T1218.011-15} & Rundll32 execute command via FileProtocolHandler \\
+    \texttt{T1218.011-16} & Rundll32 execute payload by calling RouteTheCall \\
+    \hline
+    \multicolumn{2}{@{}l}{\textbf{T1105}, 29 kịch bản, 07:28:17--07:42:25 UTC} \\
+    \texttt{T1105-7} & certutil download (urlcache) \\
+    \texttt{T1105-8} & certutil download (verifyctl) \\
+    \texttt{T1105-9} & Windows - BITSAdmin BITS Download \\
+    \texttt{T1105-10} & Windows - PowerShell Download \\
+    \texttt{T1105-11} & OSTAP Worming Activity \\
+    \texttt{T1105-12} & svchost writing a file to a UNC path \\
+    \texttt{T1105-13} & Download a File with Windows Defender MpCmdRun.exe \\
+    \texttt{T1105-15} & File Download via PowerShell \\
+    \texttt{T1105-16} & File download with finger.exe on Windows \\
+    \texttt{T1105-17} & Download a file with IMEWDBLD.exe \\
+    \texttt{T1105-18} & Curl Download File \\
+    \texttt{T1105-19} & Curl Upload File \\
+    \texttt{T1105-20} & Download a file with Microsoft Connection Manager Auto-Download \\
+    \texttt{T1105-21} & MAZE Propagation Script \\
+    \texttt{T1105-22} & Printer Migration Command-Line Tool UNC share folder into a zip file \\
+    \texttt{T1105-23} & Lolbas replace.exe use to copy file \\
+    \texttt{T1105-24} & Lolbas replace.exe use to copy UNC file \\
+    \texttt{T1105-25} & certreq download \\
+    \texttt{T1105-26} & Download a file using wscript \\
+    \texttt{T1105-28} & Nimgrab - Transfer Files \\
+    \texttt{T1105-29} & iwr or Invoke Web-Request download \\
+    \texttt{T1105-30} & Arbitrary file download using the Notepad++ GUP.exe binary \\
+    \texttt{T1105-32} & File Download with Sqlcmd.exe \\
+    \texttt{T1105-33} & Remote File Copy using PSCP \\
+    \texttt{T1105-34} & Windows push file using scp.exe \\
+    \texttt{T1105-35} & Windows pull file using scp.exe \\
+    \texttt{T1105-36} & Windows push file using sftp.exe \\
+    \texttt{T1105-37} & Windows pull file using sftp.exe \\
+    \texttt{T1105-38} & Download a file with OneDrive Standalone Updater \\
+    \hline
+    \multicolumn{2}{@{}l}{\textbf{T1140}, 3 kịch bản, 07:42:52--07:42:52 UTC} \\
+    \texttt{T1140-1} & Deobfuscate/Decode Files Or Information \\
+    \texttt{T1140-2} & Certutil Rename and Decode \\
+    \texttt{T1140-11} & Expand CAB with expand.exe \\
+    \hline
+    \multicolumn{2}{@{}l}{\textbf{T1027}, 9 kịch bản, 07:43:58--07:44:06 UTC} \\
+    \texttt{T1027-2} & Execute base64-encoded PowerShell \\
+    \texttt{T1027-3} & Execute base64-encoded PowerShell from Windows Registry \\
+    \texttt{T1027-4} & Execution from Compressed File \\
+    \texttt{T1027-5} & DLP Evasion via Sensitive Data in VBA Macro over email \\
+    \texttt{T1027-6} & DLP Evasion via Sensitive Data in VBA Macro over HTTP \\
+    \texttt{T1027-7} & Obfuscated Command in PowerShell \\
+    \texttt{T1027-9} & Snake Malware Encrypted crmlog file \\
+    \texttt{T1027-10} & Execution from Compressed JScript File \\
+    \texttt{T1027-11} & Obfuscated PowerShell Command via Character Array \\
+    \hline
+    \multicolumn{2}{@{}l}{\textbf{T1057}, 9 kịch bản, 07:47:41--07:49:49 UTC (không đánh giá được)} \\
+    \texttt{T1057-2} & Process Discovery - tasklist \\
+    \texttt{T1057-3} & Process Discovery - Get-Process \\
+    \texttt{T1057-4} & Process Discovery - get-wmiObject \\
+    \texttt{T1057-5} & Process Discovery - wmic process \\
+    \texttt{T1057-6} & Discover Specific Process - tasklist \\
+    \texttt{T1057-7} & Process Discovery - Process Hacker \\
+    \texttt{T1057-8} & Process Discovery - PC Hunter \\
+    \texttt{T1057-9} & Launch Taskmgr from cmd to View running processes \\
+    \texttt{T1057-10} & Check Process Token Elevation via GetTokenInformation \\
+    \hline
+    \multicolumn{2}{@{}l}{\textbf{T1082}, 30 kịch bản, 07:53:53--08:11:19 UTC (không đánh giá được)} \\
+    \texttt{T1082-1} & System Information Discovery \\
+    \texttt{T1082-7} & Hostname Discovery (Windows) \\
+    \texttt{T1082-9} & Windows MachineGUID Discovery \\
+    \texttt{T1082-10} & Griffon Recon \\
+    \texttt{T1082-11} & Environment variables discovery on windows \\
+    \texttt{T1082-14} & WinPwn - winPEAS \\
+    \texttt{T1082-15} & WinPwn - itm4nprivesc \\
+    \texttt{T1082-16} & WinPwn - Powersploits privesc checks \\
+    \texttt{T1082-17} & WinPwn - General privesc checks \\
+    \texttt{T1082-18} & WinPwn - GeneralRecon \\
+    \texttt{T1082-19} & WinPwn - Morerecon \\
+    \texttt{T1082-20} & WinPwn - RBCD-Check \\
+    \texttt{T1082-21} & WinPwn - PowerSharpPack - Watson searching for missing windows patches \\
+    \texttt{T1082-22} & WinPwn - PowerSharpPack - Sharpup checking common Privesc vectors \\
+    \texttt{T1082-23} & WinPwn - PowerSharpPack - Seatbelt \\
+    \texttt{T1082-24} & Azure Security Scan with SkyArk \\
+    \texttt{T1082-27} & System Information Discovery with WMIC \\
+    \texttt{T1082-28} & System Information Discovery \\
+    \texttt{T1082-29} & Check computer location \\
+    \texttt{T1082-30} & BIOS Information Discovery through Registry \\
+    \texttt{T1082-31} & ESXi - VM Discovery using ESXCLI \\
+    \texttt{T1082-32} & ESXi - Darkside system information discovery \\
+    \texttt{T1082-34} & operating system discovery \\
+    \texttt{T1082-35} & Check OS version via ''ver'' command \\
+    \texttt{T1082-36} & Display volume shadow copies with ''vssadmin'' \\
+    \texttt{T1082-37} & Identify System Locale and Regional Settings with PowerShell \\
+    \texttt{T1082-38} & Enumerate Available Drives via gdr \\
+    \texttt{T1082-39} & Discover OS Product Name via Registry \\
+    \texttt{T1082-40} & Discover OS Build Number via Registry \\
+    \texttt{T1082-41} & Get System Hardware UUID Via wmic.exe \\
+    \hline
+\end{longtable}
+}

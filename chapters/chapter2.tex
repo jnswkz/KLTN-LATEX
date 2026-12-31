@@ -54,7 +54,7 @@ Các tệp này được Microsoft ký số và được quản trị viên dùn
 \label{subsubsec:etw}
 
 \paragraph{a) Cơ chế ghi vết sự kiện ETW}
-ETW là cơ chế ghi vết sự kiện hiệu năng cao có sẵn trong nhân và các thành phần của Windows \cite{ms_etw, russinovich2021windows}. ETW có thể bật, tắt khi hệ thống đang chạy mà không cần khởi động lại, và được thiết kế để có chi phí ghi thấp: mỗi lõi CPU ghi sự kiện vào vùng đệm riêng trong bộ nhớ nhân, việc ghi ra tệp hoặc chuyển cho bên tiêu thụ do một luồng riêng đảm nhận \cite{ms_etw}. Kiến trúc ETW gồm bốn thành phần (Hình~\ref{fig:etw-architecture}):
+ETW là cơ chế ghi vết sự kiện có sẵn trong nhân và các thành phần của Windows \cite{ms_etw, russinovich2021windows}. ETW có thể bật, tắt khi hệ thống đang chạy mà không cần khởi động lại, và được thiết kế để có chi phí ghi thấp: mỗi lõi CPU ghi sự kiện vào vùng đệm riêng trong bộ nhớ nhân, việc ghi ra tệp hoặc chuyển cho bên tiêu thụ do một luồng riêng đảm nhận \cite{ms_etw}. Kiến trúc ETW gồm bốn thành phần (Hình~\ref{fig:etw-architecture}):
 
 \begin{itemize}
     \item \textbf{Nhà cung cấp} (provider): thành phần sinh sự kiện, được định danh bằng một mã định danh toàn cục (Globally Unique Identifier -- GUID) và tên. Mỗi provider phân loại sự kiện theo \emph{từ khóa} (keyword, dạng mặt nạ bit) và \emph{mức độ} (level), cho phép bên tiêu thụ chỉ đăng ký đúng nhóm sự kiện cần thiết. Các provider được khóa luận sử dụng là nhóm nhân hệ điều hành, gồm \texttt{Microsoft-Windows-Kernel-Process}, \texttt{-Kernel-File}, \texttt{-Kernel-Registry} và \texttt{-Kernel-Network}, cùng phiên ghi vết nhân truyền thống (NT Kernel Logger).
@@ -68,7 +68,7 @@ Trong khóa luận, tác tử EDR đồng thời đóng vai trò bộ điều kh
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.65\textwidth]{misc/etdiag2.png}
-    \caption{Mô hình ghi vết sự kiện của Event Tracing for Windows\protect\footnotemark.}
+    \caption[Mô hình ghi vết sự kiện của Event Tracing for Windows]{Mô hình ghi vết sự kiện của Event Tracing for Windows\protect\footnotemark.}
     \label{fig:etw-architecture}
 \end{figure}
 \footnotetext{Nguồn: Microsoft, \url{https://learn.microsoft.com/en-us/windows/win32/etw/about-event-tracing}.}
@@ -87,7 +87,7 @@ Mỗi nhóm tương ứng với một provider nhân của ETW. Bảng~\ref{tab:
 
 \begin{table}[H]
     \centering
-    \caption{Bốn nhóm sự kiện nhân được thu thập qua ETW và ý nghĩa đối với phát hiện tấn công.}
+    \caption[Bốn nhóm sự kiện nhân được thu thập qua ETW]{Bốn nhóm sự kiện nhân được thu thập qua ETW và ý nghĩa đối với phát hiện tấn công.}
     \label{tab:kernel-events}
     \renewcommand{\arraystretch}{1.25}
     \small
@@ -97,7 +97,7 @@ Mỗi nhóm tương ứng với một provider nhân của ETW. Bảng~\ref{tab:
         \hline
         Process  & \texttt{Kernel-Process}: tạo (1), kết thúc (2) tiến trình & PID, PID cha, đường dẫn ảnh, dòng lệnh, thời điểm tạo, mức đặc quyền & Chuỗi cha -- con bất thường, LOLBins, dòng lệnh bị làm rối \\
         \hline
-        File     & \texttt{Kernel-File}: tạo (12), ghi (16), xóa (26), đổi tên (27) tệp & PID, đường dẫn tệp, loại thao tác & Thả công cụ, mã hóa hoặc đổi tên hàng loạt (ransomware) \\
+        File     & \texttt{Kernel-File}: tạo (12), ghi (16), xóa (26), đổi tên (27) tệp & PID, đường dẫn tệp, loại thao tác & Thả công cụ, mã hóa hoặc đổi tên hàng loạt (mã độc tống tiền) \\
         \hline
         Registry & \texttt{Kernel-Registry}: tạo (1), xóa (3) khóa; đặt (5), xóa (6) giá trị & PID, đường dẫn khóa, tên giá trị & Duy trì hiện diện qua khóa Run, vô hiệu hóa cơ chế bảo vệ \\
         \hline
@@ -148,7 +148,7 @@ Từng sự kiện riêng lẻ trong ví dụ (trình duyệt tạo tệp, \text
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.8\textwidth]{misc/provenance_graph.png}
-    \caption{Một đồ thị phả hệ mẫu mô tả cuộc tấn công qua trình duyệt Firefox; các thành phần màu đỏ nét đứt thuộc chuỗi tấn công (nguồn: \cite{li2021provenance}).}
+    \caption[Đồ thị phả hệ mẫu của một cuộc tấn công qua Firefox]{Một đồ thị phả hệ mẫu mô tả cuộc tấn công qua trình duyệt Firefox; các thành phần màu đỏ nét đứt thuộc chuỗi tấn công (nguồn: \cite{li2021provenance}).}
     \label{fig:provenance-example}
 \end{figure}
 
@@ -173,7 +173,7 @@ Sigma là định dạng mở, độc lập với nền tảng, dùng để mô 
 \begin{itemize}
     \item \textbf{Siêu dữ liệu}: tiêu đề (\texttt{title}), mã định danh (\texttt{id}), trạng thái, mô tả, tác giả, tài liệu tham chiếu.
     \item \textbf{Nguồn nhật ký} (\texttt{logsource}): xác định loại dữ liệu mà luật áp dụng thông qua bộ ba \texttt{product} / \texttt{category} / \texttt{service}, ví dụ \texttt{product: windows}, \texttt{category: process\_creation}.
-    \item \textbf{Điều kiện phát hiện} (\texttt{detection}): gồm một hoặc nhiều \emph{bộ chọn} (selection) -- mỗi bộ chọn là tập các cặp trường -- giá trị, có thể kèm \emph{bộ biến đổi} (modifier) như \texttt{|contains}, \texttt{|endswith}, \texttt{|startswith}, \texttt{|re}, \texttt{|all} -- và một biểu thức \texttt{condition} kết hợp các bộ chọn bằng các toán tử logic \texttt{and}, \texttt{or}, \texttt{not}, \texttt{1 of}, \texttt{all of}.
+    \item \textbf{Điều kiện phát hiện} (\texttt{detection}): gồm một hoặc nhiều \emph{bộ chọn} (selection); mỗi bộ chọn là tập các cặp trường và giá trị, có thể kèm \emph{bộ biến đổi} (modifier) như \texttt{|contains}, \texttt{|endswith}, \texttt{|startswith}, \texttt{|re}, \texttt{|all} -- và một biểu thức \texttt{condition} kết hợp các bộ chọn bằng các toán tử logic \texttt{and}, \texttt{or}, \texttt{not}, \texttt{1 of}, \texttt{all of}.
     \item \textbf{Phân loại}: mức nghiêm trọng (\texttt{level}: informational, low, medium, high, critical), các nhãn (\texttt{tags}) ánh xạ tới chiến thuật và kỹ thuật ATT\&CK, cùng danh sách các trường hợp dương tính giả đã biết (\texttt{falsepositives}).
 \end{itemize}
 
@@ -190,12 +190,12 @@ Hình~\ref{fig:sigma-example} là luật \texttt{proc\_creation\_win\_certutil\_
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.75\textwidth]{misc/certutil_sigma_crop.png}
-    \caption{Luật Sigma phát hiện hành vi tải tệp bằng \texttt{certutil.exe} (trích dòng 18--40, lược bỏ phần siêu dữ liệu)\protect\footnotemark.}
+    \caption[Luật Sigma phát hiện hành vi tải tệp bằng \texttt{certutil.exe}]{Luật Sigma phát hiện hành vi tải tệp bằng \texttt{certutil.exe} (trích dòng 18--40, lược bỏ phần siêu dữ liệu)\protect\footnotemark.}
     \label{fig:sigma-example}
 \end{figure}
 \footnotetext{Nguồn: \url{https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml}.}
 
-Bản thân luật Sigma không thực thi được; nó cần được chuyển đổi sang ngôn ngữ truy vấn của hệ thống đích như Splunk SPL, Elasticsearch Query DSL hay Microsoft KQL thông qua bộ công cụ pySigma, kết hợp với các ánh xạ trường để chuyển tên trường chuẩn của Sigma sang tên trường thực tế của nguồn dữ liệu. Do được thiết kế cho các nền tảng phân tích tập trung, luồng chuyển đổi này không trực tiếp phù hợp với tác tử chạy trên điểm cuối. Tuy vậy, kho luật SigmaHQ là nguồn tri thức phát hiện được cộng đồng duy trì: bản tải về trong khóa luận có 2842 luật, mỗi luật có trường \texttt{status} (\texttt{experimental}, \texttt{test}, \texttt{stable}) cho biết mức độ đã được kiểm thử, và phần lớn luật cho Windows thuộc các nhóm \texttt{process\_creation}, \texttt{registry\_set}, \texttt{file\_event}, \texttt{network\_connection}, tương ứng với bốn nhóm sự kiện ở Bảng~\ref{tab:kernel-events}. Các luật này tham chiếu tới sự kiện qua những tên trường chuẩn như \texttt{Image}, \texttt{ParentImage}, \texttt{CommandLine} hay \texttt{TargetObject}, vì vậy muốn áp dụng chúng, dữ liệu thu từ ETW phải được chuẩn hóa về đúng các trường này. Cách khóa luận biên dịch các luật này thành mã thực thi hiệu năng cao bên trong tác tử sẽ được trình bày ở Chương~\ref{chap:phuongphap}.
+Bản thân luật Sigma không thực thi được; nó cần được chuyển đổi sang ngôn ngữ truy vấn của hệ thống đích như Splunk SPL, Elasticsearch Query DSL hay Microsoft KQL thông qua bộ công cụ pySigma, kết hợp với các ánh xạ trường để chuyển tên trường chuẩn của Sigma sang tên trường thực tế của nguồn dữ liệu. Do được thiết kế cho các nền tảng phân tích tập trung, luồng chuyển đổi này không trực tiếp phù hợp với tác tử chạy trên điểm cuối. Tuy vậy, kho luật SigmaHQ là nguồn tri thức phát hiện được cộng đồng duy trì: bản tải về trong khóa luận có 2842 luật, mỗi luật có trường \texttt{status} (\texttt{experimental}, \texttt{test}, \texttt{stable}) cho biết mức độ đã được kiểm thử, và phần lớn luật cho Windows thuộc các nhóm \texttt{process\_creation}, \texttt{registry\_set}, \texttt{file\_event}, \texttt{network\_connection}, tương ứng với bốn nhóm sự kiện ở Bảng~\ref{tab:kernel-events}. Các luật này tham chiếu tới sự kiện qua những tên trường chuẩn như \texttt{Image}, \texttt{ParentImage}, \texttt{CommandLine} hay \texttt{TargetObject}, vì vậy muốn áp dụng chúng, dữ liệu thu từ ETW phải được chuẩn hóa về đúng các trường này. Cách khóa luận biên dịch các luật này thành mã C++ chạy bên trong tác tử sẽ được trình bày ở Chương~\ref{chap:phuongphap}.
 
 \subsection{Các kỹ thuật nền tảng}
 \label{subsec:kythuat}
@@ -224,7 +224,7 @@ Các biến thể khác nhau chủ yếu ở bước 1 và bước 4. Ba biến 
 \paragraph{b) Chèn DLL (DLL Injection)}
 Ở dạng cổ điển (\texttt{T1055.001}) \cite{mitre_t1055_001}, mã độc ghi \emph{đường dẫn} tới một tệp DLL độc hại vào bộ nhớ tiến trình đích, rồi gọi \texttt{CreateRemoteThread} với địa chỉ bắt đầu là hàm \texttt{LoadLibraryW} và tham số là đường dẫn vừa ghi. Cách làm này khả thi vì \texttt{kernel32.dll} được nạp tại cùng một địa chỉ cơ sở trong mọi tiến trình của một lần khởi động, nên địa chỉ của \texttt{LoadLibraryW} tính trong tiến trình tấn công cũng hợp lệ trong tiến trình đích. Luồng mới nạp DLL, hệ điều hành gọi hàm khởi tạo \texttt{DllMain} của nó, và mã độc bắt đầu chạy bên trong tiến trình đích. Biến thể \emph{chèn DLL phản chiếu} (reflective DLL injection) ghi thẳng nội dung DLL vào bộ nhớ và dùng một bộ nạp tự viết thay cho \texttt{LoadLibrary}, nhờ đó không cần tệp trên đĩa và không đi qua cơ chế nạp ảnh của hệ điều hành.
 
-Dạng cổ điển để lại hai dấu vết: (i) một \emph{luồng từ xa}, tức luồng được tạo bởi một tiến trình khác với tiến trình chứa nó; và (ii) sự kiện \emph{nạp ảnh} của một DLL không được ký số, thường nằm trong thư mục người dùng như \texttt{\%APPDATA\%} hay \texttt{\%TEMP\%}. Cả hai đều quan sát được qua provider \texttt{Kernel-Process} với sự kiện tạo luồng (mã 3) và nạp ảnh (mã 5). Do sự kiện tạo luồng được ghi trong ngữ cảnh của luồng khởi tạo, việc so sánh mã tiến trình trong tiêu đề sự kiện với mã tiến trình chứa luồng mới cho phép nhận ra luồng từ xa; Sysmon cũng cung cấp một sự kiện riêng cho hành vi này (\texttt{CreateRemoteThread}, mã 8) \cite{ms_sysmon}. Biến thể phản chiếu không sinh sự kiện nạp ảnh nên khó phát hiện hơn, nhưng vẫn cần một luồng từ xa hoặc một trong các cơ chế kích hoạt ở mục d). Lưu ý rằng tác tử trong khóa luận chưa thu sự kiện tạo luồng và nạp ảnh (phạm vi thu thập ở Mục~\ref{subsec:phamvi}); với tác tử hiện tại, chèn DLL chỉ được nhận diện gián tiếp qua hành vi sau đó của tiến trình đích, giống như kỹ thuật chiếm quyền luồng ở mục d).
+Dạng cổ điển để lại hai dấu vết: (i) một \emph{luồng từ xa}, tức luồng được tạo bởi một tiến trình khác với tiến trình chứa nó; và (ii) sự kiện \emph{nạp ảnh} của một DLL không được ký số, thường nằm trong thư mục người dùng như \texttt{\%APPDATA\%} hay \texttt{\%TEMP\%}. Cả hai đều quan sát được qua provider \texttt{Kernel-Process} với sự kiện tạo luồng (mã 3) và nạp ảnh (mã 5). Do sự kiện tạo luồng được ghi trong ngữ cảnh của luồng khởi tạo, việc so sánh mã tiến trình trong tiêu đề sự kiện với mã tiến trình chứa luồng mới cho phép nhận ra luồng từ xa; Sysmon cũng cung cấp một sự kiện riêng cho hành vi này (\texttt{CreateRemoteThread}, mã 8) \cite{ms_sysmon}. Biến thể phản chiếu không sinh sự kiện nạp ảnh nên khó phát hiện hơn, nhưng vẫn cần một luồng từ xa hoặc một trong các cơ chế kích hoạt ở mục d). Tác tử trong khóa luận chưa thu sự kiện tạo luồng và nạp ảnh (phạm vi thu thập ở Mục~\ref{subsec:phamvi}); với tác tử hiện tại, chèn DLL chỉ được nhận diện gián tiếp qua hành vi sau đó của tiến trình đích, giống như kỹ thuật chiếm quyền luồng ở mục d).
 
 \paragraph{c) Rỗng hóa tiến trình (Process Hollowing)}
 Thay vì chèn mã vào một tiến trình đang chạy, kỹ thuật rỗng hóa tiến trình (\texttt{T1055.012}) \cite{mitre_t1055_012} tự tạo một tiến trình hợp lệ rồi thay toàn bộ ``ruột'' của nó bằng mã độc. Quy trình gồm năm bước (Hình~\ref{fig:process-hollowing}):
@@ -264,7 +264,7 @@ Thay vì chèn mã vào một tiến trình đang chạy, kỹ thuật rỗng h�
                                       node[lbl, below] {(3) ghi ảnh mới} (b2.west);
         \draw[->, thick] (a3.east) -- node[lbl, above] {(4) sửa ngữ cảnh} (b3.west);
     \end{tikzpicture}
-    \caption{Các bước của kỹ thuật rỗng hóa tiến trình: không gian địa chỉ của một tiến trình hợp lệ bị thay thế bằng mã độc trước khi luồng chính được chạy.}
+    \caption[Các bước của kỹ thuật rỗng hóa tiến trình]{Các bước của kỹ thuật rỗng hóa tiến trình: không gian địa chỉ của một tiến trình hợp lệ bị thay thế bằng mã độc trước khi luồng chính được chạy.}
     \label{fig:process-hollowing}
 \end{figure}
 
@@ -292,7 +292,7 @@ Bảng~\ref{tab:attack-techniques} tóm tắt bốn kỹ thuật theo chuỗi th
 
 \begin{table}[H]
     \centering
-    \caption{Các kỹ thuật tấn công tiêu biểu, chuỗi thao tác đặc trưng và dấu vết quan sát được tại tác tử.}
+    \caption[Kỹ thuật tấn công tiêu biểu và dấu vết tại tác tử]{Các kỹ thuật tấn công tiêu biểu, chuỗi thao tác đặc trưng và dấu vết quan sát được tại tác tử.}
     \label{tab:attack-techniques}
     \renewcommand{\arraystretch}{1.25}
     \footnotesize
@@ -343,7 +343,7 @@ Mô hình học máy thường được huấn luyện bằng Python, trong khi 
 ONNX (Open Neural Network Exchange) \cite{onnx} là định dạng mở biểu diễn mô hình dưới dạng một \emph{đồ thị tính toán}: mỗi nút là một toán tử chuẩn, cạnh là các tensor có kiểu và kích thước xác định, và đồ thị có các đầu vào, đầu ra được đặt tên. Tập toán tử được chia thành các miền (domain), mỗi miền có số phiên bản riêng gọi là \emph{opset}; một mô hình ghi rõ opset của từng miền nó dùng, nhờ đó môi trường suy diễn biết chính xác ngữ nghĩa của từng toán tử. Miền chuẩn \texttt{ai.onnx} chứa các toán tử cho mạng nơ-ron như nhân ma trận (\texttt{Gemm}) hay hàm kích hoạt (\texttt{Relu}). Miền \texttt{ai.onnx.ml} chứa các toán tử cho học máy truyền thống, trong đó mô hình tập cây được biểu diễn trọn vẹn bằng một toán tử duy nhất (\texttt{TreeEnsembleClassifier} hoặc \texttt{TreeEnsembleRegressor}) mang theo cấu trúc của mọi cây: chỉ số đặc trưng và ngưỡng tại từng nút, nút con, và giá trị tại lá. Vì vậy, suy diễn một mô hình LightGBM sau khi chuyển đổi vẫn là duyệt cây như trong Mục~\ref{subsubsec:ml-process}, không phải tính toán ma trận.
 
 \paragraph{b) Chuyển đổi mô hình}
-Việc chuyển một mô hình đã huấn luyện sang ONNX do các công cụ chuyển đổi đảm nhận, chẳng hạn ONNXMLTools \cite{onnxmltools} cho LightGBM và sklearn-onnx \cite{skl2onnx} cho các mô hình của scikit-learn như Isolation Forest. Công cụ đọc cấu trúc mô hình gốc và sinh đồ thị ONNX tương đương. Do khác biệt về kiểu số (ví dụ ngưỡng tại nút cây được lưu dưới dạng số thực 32 bit) và thứ tự phép tính, điểm số sau chuyển đổi có thể lệch rất nhỏ so với mô hình gốc; với mẫu có điểm nằm sát ngưỡng, độ lệch này có thể làm đổi quyết định phân lớp. Do đó, sau khi chuyển đổi cần đối chiếu đầu ra của hai bản trên cùng một tập vectơ mẫu.
+Việc chuyển một mô hình đã huấn luyện sang ONNX do các công cụ chuyển đổi đảm nhận, chẳng hạn ONNXMLTools \cite{onnxmltools} cho LightGBM và sklearn-onnx \cite{skl2onnx} cho các mô hình của scikit-learn như Isolation Forest. Công cụ đọc cấu trúc mô hình gốc và sinh đồ thị ONNX tương đương. Do khác biệt về kiểu số (ví dụ ngưỡng tại nút cây được lưu dưới dạng số thực 32 bit) và thứ tự phép tính, điểm số sau chuyển đổi có thể lệch khỏi điểm của mô hình gốc; với mẫu có điểm nằm sát ngưỡng, độ lệch này có thể làm đổi quyết định phân lớp. Do đó, sau khi chuyển đổi cần đối chiếu đầu ra của hai bản trên cùng một tập vectơ mẫu.
 % TODO(Đức): xác nhận Autoencoder và mô hình xếp chồng được dựng bằng công cụ nào (tệp ONNX không ghi producer).
 
 \paragraph{c) ONNX Runtime}
@@ -410,7 +410,7 @@ Bảng~\ref{tab:related-work} tổng hợp các công trình ở Mục~\ref{subs
 
 \begin{table}[!htbp]
     \centering
-    \caption{So sánh các nghiên cứu liên quan và hướng tiếp cận của khóa luận.}
+    \caption[So sánh các nghiên cứu liên quan và hướng tiếp cận của khóa luận]{So sánh các nghiên cứu liên quan và hướng tiếp cận của khóa luận.}
     \label{tab:related-work}
     \renewcommand{\arraystretch}{1.2}
     \footnotesize

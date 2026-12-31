@@ -54,10 +54,10 @@ Thêm vào mục 4.3.1 hoặc một mục mới về hiệu năng:
 
 | # | Câu hỏi | Vì sao cần |
 |---|---|---|
-| Q1 (cả nhóm) | Mô hình nào là **mô hình chính chạy trên tác tử**: LightGBM `core9` (chấm theo sự kiện) hay mô hình xếp chồng `full13` (chấm theo cửa sổ, đặc trưng luồng xấp xỉ)? | Quyết định cách viết 3.6.6, câu kết của 3.6.3 và Chương 4. Hướng đề xuất: LightGBM `core9` là mô hình chính; mô hình xếp chồng là thí nghiệm, nêu rõ hạn chế do đặc trưng xấp xỉ. |
+| Q1 (cả nhóm) — **ĐÃ TRẢ LỜI 30/12** (Chương 4: LightGBM tĩnh `core9`, chốt trước kiểm thử) | Mô hình nào là **mô hình chính chạy trên tác tử**: LightGBM `core9` (chấm theo sự kiện) hay mô hình xếp chồng `full13` (chấm theo cửa sổ, đặc trưng luồng xấp xỉ)? | Quyết định cách viết 3.6.6, câu kết của 3.6.3 và Chương 4. Hướng đề xuất: LightGBM `core9` là mô hình chính; mô hình xếp chồng là thí nghiệm, nêu rõ hạn chế do đặc trưng xấp xỉ. |
 | Q2 | **Quy tắc điểm cha -- con** đúng là gì? Mục 3.6.3 (theo bản của Đức) ghi: 0 khi thiếu tên hoặc cha thuộc nhóm khởi tạo thông dụng, 0,95 với "ba cặp đã chỉ định", 0,5 với các trường hợp còn lại. `spec.json` trên tác tử ghi quy tắc **phỏng đoán** (`verified: false`): 0,5 cho khoảng 12 tiến trình cha × 11 tiến trình con, còn lại là 0. | Hai bên mâu thuẫn. Cần featurizer gốc để (a) ghi đúng vào 3.6.3, gồm liệt kê ba cặp, và (b) cập nhật `spec.json` trong `edr-agent-master/models/*` rồi đặt `verified: true`. |
 | Q3 | Trường producer trong tệp ONNX cho biết LightGBM được chuyển bằng **OnnxMLTools 1.17.0** và Isolation Forest bằng **skl2onnx 1.21.0**. `Autoencoder.onnx` và `Fusion.onnx` **không ghi producer**. Hai đồ thị này được dựng bằng công cụ gì (`onnx.helper` dựng tay, `torch.onnx`, hay ghép từ hai tệp LightGBM)? | Giang cần để viết đoạn chuyển đổi mô hình trong tiểu mục ONNX ở Chương 2 và trích dẫn công cụ. |
-| Q4 | `p50_us` và `p95_us` trong `kltn-model/*.json` được đo **ở đâu**: máy nào (CPU), gọi qua Python hay C++, kích thước lô bao nhiêu, số lần lặp? | Đưa số đo vào Chương 4 phải kèm điều kiện đo. Nếu đo bằng Python thì cần đo lại trong C++ trên tác tử. |
+| Q4 — **ĐÃ TRẢ LỜI 30/12** (Mục 4.1.2: CPU Kaggle, Python `perf_counter_ns`, 50 lượt khởi động, 500 lượt đo, 1 luồng) | `p50_us` và `p95_us` trong `kltn-model/*.json` được đo **ở đâu**: máy nào (CPU), gọi qua Python hay C++, kích thước lô bao nhiêu, số lần lặp? | Đưa số đo vào Chương 4 phải kèm điều kiện đo. Nếu đo bằng Python thì cần đo lại trong C++ trên tác tử. |
 | Q5 | Vì sao loại `tester.exe` và hai ngày 09–10/05 khi lấy mẫu nền? | Đang là TODO ở mục 4.1.1.1. |
 
 ---

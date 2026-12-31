@@ -1,1 +1,82 @@
-\chapter{Phụ lục A}
+\chapter{Luật đã sinh cảnh báo trong phiên tấn công giả lập}
+\label{app:luat-canh-bao}
+
+Bảng~\ref{tab:app-luat} liệt kê mọi luật đã sinh cảnh báo trong phiên tấn công giả lập ở Mục~\ref{subsec:dichvu-art}, tính đến hết phút 73,6, gồm cả cảnh báo về tiến trình nền và về \texttt{whoami.exe}. Cột ``Mức luật'' là điểm mức của luật theo Bảng~\ref{tab:rule-severity}; cột ``Mức cảnh báo'' là số cảnh báo ở từng mức \textsc{Medium} / \textsc{High} / \textsc{Critical} sau bước hợp nhất (Mục~\ref{sec:hopnhat}). KT / TB là số lần kết thúc tiến trình thành công và thất bại. Luật được sắp theo số cảnh báo giảm dần; tên luật giữ nguyên như trong kho SigmaHQ hoặc trong Bảng~\ref{tab:regex-rules}.
+
+{\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{6.6cm}lcccc@{}}
+    \caption[Luật đã sinh cảnh báo trong phiên tấn công giả lập]{Luật đã sinh cảnh báo trong phiên tấn công giả lập, tính đến hết phút 73,6.}
+    \label{tab:app-luat} \\
+    \hline
+    Tên luật & Nguồn & Mức luật & Cảnh báo & Mức cảnh báo & KT / TB \\
+    \hline
+    \endfirsthead
+    \hline
+    Tên luật & Nguồn & Mức luật & Cảnh báo & Mức cảnh báo & KT / TB \\
+    \hline
+    \endhead
+    \hline
+    \endfoot
+        Whoami.EXE Execution Anomaly & Sigma & 50 & 36 & 36 / 0 / 0 & 0 / 0 \\
+        Download cradle (ingress tool transfer) & regex & 80 & 28 & 0 / 27 / 1 & 1 / 0 \\
+        HackTool - Powerup Write Hijack DLL & Sigma & 75 & 10 & 0 / 10 / 0 & 0 / 0 \\
+        Legitimate Application Writing Files In Uncommon Location & Sigma & 75 & 8 & 0 / 6 / 2 & 0 / 2 \\
+        Suspicious Startup Folder Persistence & Sigma & 75 & 6 & 0 / 6 / 0 & 0 / 0 \\
+        Script Interpreter Execution From Suspicious Folder & Sigma & 75 & 5 & 0 / 1 / 4 & 1 / 3 \\
+        Mshtml.DLL RunHTMLApplication Suspicious Usage & Sigma & 75 & 5 & 0 / 3 / 2 & 0 / 2 \\
+        Suspicious Execution of Powershell with Base64 & Sigma & 50 & 4 & 4 / 0 / 0 & 0 / 0 \\
+        certutil encode/decode (LOLBin) & regex & 85 & 4 & 0 / 3 / 1 & 0 / 1 \\
+        Malicious PowerShell Commandlets - ProcessCreation & Sigma & 75 & 3 & 0 / 3 / 0 & 0 / 0 \\
+        PowerShell Module File Created By Non-PowerShell Process & Sigma & 50 & 3 & 3 / 0 / 0 & 0 / 0 \\
+        Suspicious Process Created Via Wmic.EXE & Sigma & 75 & 3 & 0 / 3 / 0 & 0 / 0 \\
+        Suspicious Screensaver Binary File Creation & Sigma & 50 & 3 & 3 / 0 / 0 & 0 / 0 \\
+        UAC Bypass via Event Viewer & Sigma & 75 & 3 & 0 / 3 / 0 & 0 / 0 \\
+        Malicious PowerShell Scripts - FileCreation & Sigma & 75 & 2 & 0 / 2 / 0 & 0 / 0 \\
+        Remotely Hosted HTA File Executed Via Mshta.EXE & Sigma & 75 & 2 & 0 / 1 / 1 & 0 / 1 \\
+        Base64 Encoded PowerShell Command Detected & Sigma & 75 & 2 & 0 / 2 / 0 & 0 / 0 \\
+        Potentially Suspicious Powershell Script Execution From Temp Folder & Sigma & 50 & 2 & 2 / 0 / 0 & 0 / 0 \\
+        Potential Persistence Via New AMSI Providers - Registry & Sigma & 50 & 2 & 2 / 0 / 0 & 0 / 0 \\
+        Potential Persistence Attempt Via Run Keys Using Reg.EXE & Sigma & 50 & 2 & 2 / 0 / 0 & 0 / 0 \\
+        Startup Folder File Write & Sigma & 50 & 2 & 2 / 0 / 0 & 0 / 0 \\
+        Potential Startup Shortcut Persistence Via PowerShell.EXE & Sigma & 75 & 2 & 0 / 2 / 0 & 0 / 0 \\
+        LOL-Binary Copied From System Directory & Sigma & 75 & 2 & 0 / 2 / 0 & 0 / 0 \\
+        Regsvr32 Execution From Highly Suspicious Location & Sigma & 75 & 2 & 0 / 1 / 1 & 1 / 0 \\
+        Windows Binaries Write Suspicious Extensions & Sigma & 75 & 2 & 0 / 1 / 1 & 0 / 1 \\
+        Suspicious Program Names & Sigma & 75 & 1 & 0 / 1 / 0 & 0 / 0 \\
+        Suspicious PowerShell IEX Execution Patterns & Sigma & 75 & 1 & 0 / 1 / 0 & 0 / 0 \\
+        Suspicious PowerShell Parameter Substring & Sigma & 75 & 1 & 0 / 1 / 0 & 0 / 0 \\
+        (không có luật; chỉ học máy) & -- & -- & 1 & 0 / 0 / 1 & 0 / 1 \\
+        Suspicious Scan Loop Network & Sigma & 50 & 1 & 1 / 0 / 0 & 0 / 0 \\
+        HackTool - SOAPHound Execution & Sigma & 75 & 1 & 0 / 1 / 0 & 0 / 0 \\
+        Read Contents From Stdin Via Cmd.EXE & Sigma & 50 & 1 & 1 / 0 / 0 & 0 / 0 \\
+        PowerShell Download and Execution Cradles & Sigma & 75 & 1 & 0 / 1 / 0 & 0 / 0 \\
+        PowerShell Base64 Encoded Invoke Keyword & Sigma & 75 & 1 & 0 / 1 / 0 & 0 / 0 \\
+        Scheduled Task Executing Encoded Payload from Registry & Sigma & 75 & 1 & 0 / 1 / 0 & 0 / 0 \\
+        Suspicious Schtasks Schedule Type With High Privileges & Sigma & 50 & 1 & 1 / 0 / 0 & 0 / 0 \\
+        WScript or CScript Dropper - File & Sigma & 75 & 1 & 0 / 0 / 1 & 0 / 1 \\
+        Potential Suspicious Activity Using SeCEdit & Sigma & 50 & 1 & 1 / 0 / 0 & 0 / 0 \\
+        Dumping of Sensitive Hives Via Reg.EXE & Sigma & 75 & 1 & 0 / 1 / 0 & 0 / 0 \\
+        User Shell Folders Registry Modification via CommandLine & Sigma & 75 & 1 & 0 / 1 / 0 & 0 / 0 \\
+        Wscript Shell Run In CommandLine & Sigma & 50 & 1 & 1 / 0 / 0 & 0 / 0 \\
+        MSHTA Execution with Suspicious File Extensions & Sigma & 75 & 1 & 0 / 0 / 1 & 0 / 1 \\
+        Legitimate Application Dropped Executable & Sigma & 75 & 1 & 0 / 0 / 1 & 0 / 1 \\
+        Potentially Suspicious Regsvr32 HTTP/FTP Pattern & Sigma & 50 & 1 & 0 / 1 / 0 & 0 / 0 \\
+        Code Execution via Pcwutl.dll & Sigma & 50 & 1 & 0 / 1 / 0 & 0 / 0 \\
+        Suspicious Rundll32 Execution With Image Extension & Sigma & 75 & 1 & 0 / 0 / 1 & 1 / 0 \\
+        Rundll32 InstallScreenSaver Execution & Sigma & 50 & 1 & 0 / 1 / 0 & 0 / 0 \\
+        Suspicious File Downloaded From File-Sharing Website Via Certutil.EXE & Sigma & 75 & 1 & 0 / 0 / 1 & 1 / 0 \\
+        Suspicious Download From File-Sharing Website Via Bitsadmin & Sigma & 75 & 1 & 0 / 0 / 1 & 1 / 0 \\
+        System File Execution Location Anomaly & Sigma & 75 & 1 & 0 / 1 / 0 & 0 / 0 \\
+        Finger.EXE Execution & Sigma & 75 & 1 & 0 / 1 / 0 & 0 / 0 \\
+        Arbitrary File Download Via IMEWDBLD.EXE & Sigma & 75 & 1 & 0 / 1 / 0 & 0 / 0 \\
+        Suspicious File Download From File Sharing Domain Via Curl.EXE & Sigma & 75 & 1 & 0 / 1 / 0 & 0 / 0 \\
+        Suspicious CertReq Command to Download & Sigma & 75 & 1 & 0 / 1 / 0 & 0 / 0 \\
+        File Download Using Notepad++ GUP Utility & Sigma & 75 & 1 & 0 / 1 / 0 & 0 / 0 \\
+        Lolbas OneDriveStandaloneUpdater.exe Proxy Download & Sigma & 75 & 1 & 0 / 1 / 0 & 0 / 0 \\
+        Malicious DLL File Dropped in the Teams or OneDrive Folder & Sigma & 75 & 1 & 0 / 1 / 0 & 0 / 0 \\
+        Windows Shell/Scripting Application File Write to Suspicious Folder & Sigma & 75 & 1 & 0 / 1 / 0 & 0 / 0 \\
+    \hline
+    Tổng (58 dòng) & & & 176 & 59 / 97 / 20 & 6 / 14 \\
+\end{longtable}
+}

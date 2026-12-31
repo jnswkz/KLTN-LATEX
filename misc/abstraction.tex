@@ -1,4 +1,10 @@
 \chapter*{TÓM TẮT KHÓA LUẬN}
 \vspace*{1.5ex}
 
-% nội dung tóm tắt KLTN % 
+Hệ thống giám sát và ứng phó điểm cuối (EDR) thường gửi dữ liệu về máy chủ để phân tích, nên quyết định ngăn chặn phụ thuộc vào kết nối mạng và độ trễ truyền. Khóa luận nghiên cứu cách phát hiện và phản ứng ngay tại tác tử trên Windows, bằng cách kết hợp liên kết hành vi trên đồ thị phả hệ với luật phát hiện và học máy.
+
+Tác tử được hiện thực bằng C++ và chạy như một dịch vụ Windows. Sự kiện tiến trình, tệp, Registry và mạng được thu qua ETW, chuẩn hóa và đưa vào một đồ thị phả hệ giữ quan hệ cha -- con và quan hệ giữa tiến trình với đối tượng; bộ cắt tỉa theo vòng đời giới hạn kích thước đồ thị. Mỗi sự kiện được đánh giá bởi ba nguồn: động cơ luật Sigma biên dịch trước thành mã C++ (1137 luật từ kho SigmaHQ) cùng bốn luật biểu thức chính quy, mô hình học máy chạy bằng ONNX Runtime, và các mẫu hành vi trên đồ thị. Bộ hợp nhất kết hợp ba nguồn thành một điểm và một mức cảnh báo; tác tử chỉ kết thúc cây tiến trình khi khớp luật mức \texttt{critical}, khi có tín hiệu từ hơn một nguồn, hoặc khi điểm học máy rất cao.
+
+Thành phần học máy được huấn luyện ngoại tuyến trên tập FiveDirections-1 của chương trình DARPA Transparent Computing, theo cửa sổ 30 giây và nhãn dựa trên bằng chứng. Trên tập kiểm thử, LightGBM tĩnh, mô hình được chọn cho tác tử, đạt F1 cấp tiến trình 85,27\%, tỷ lệ báo động giả 0,2154\% và thời gian suy diễn P95 17,00~$\mu$s.
+
+Tác tử được đóng gói thành bộ cài MSI và đo trên một máy Windows 11 thật. Với 150 phút tải lành tính, tác tử xử lý gần hai triệu sự kiện mà không sinh cảnh báo nào, dùng trung bình 0,19\% CPU, tối đa 82,8~MB bộ nhớ và không mất sự kiện ETW. Với 12 kỹ thuật ATT\&CK của Atomic Red Team đánh giá được, kỹ thuật nào cũng sinh cảnh báo; cả 6 tiến trình bị kết thúc đều là công cụ tấn công, và với cảnh báo sinh từ sự kiện tạo tiến trình, tác tử ra quyết định trong không quá 4~ms. Phép đo cũng cho thấy giới hạn của hiện thực: khi tốc độ sự kiện vượt khoảng 6.500 sự kiện/s, 16,74\% sự kiện ETW bị mất; khi đồ thị vượt 200.000 đỉnh, bộ cắt tỉa làm tác tử gần như ngừng xử lý; và trên dữ liệu ETW, mô hình học máy chấm gần như mọi tiến trình bị cảnh báo ở cùng một điểm thấp. Các giới hạn này là hướng phát triển tiếp theo.

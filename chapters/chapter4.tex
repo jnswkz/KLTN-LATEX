@@ -5,7 +5,6 @@
 \subsection{Bộ dữ liệu}
 \label{subsec:dulieu}
 
-% TODO: dữ liệu ETW thu trên máy ảo (benign, Atomic Red Team) cho động cơ luật và toàn tác tử.
 
 \subsubsection{Dữ liệu FiveDirections-1 cho động cơ học máy}
 \label{subsubsec:fd1}
@@ -31,7 +30,7 @@ Bảng~\ref{tab:fd1-phan-hoach} thống kê số cửa sổ và số tiến trì
 % Nguồn: 02/splits.csv và 04/Fusion.json trong FD1_14_Hinh/so_lieu.
 \begin{table}[htbp]
     \centering
-    \caption{Phân hoạch dữ liệu FiveDirections-1 theo UUID của tiến trình.}
+    \caption[Phân hoạch dữ liệu FiveDirections-1 theo UUID của tiến trình]{Phân hoạch dữ liệu FiveDirections-1 theo UUID của tiến trình.}
     \label{tab:fd1-phan-hoach}
     \begin{tabular}{@{}lrrrr@{}}
         \hline
@@ -72,26 +71,24 @@ FPR được báo cáo trên toàn bộ mẫu nền và trên riêng các tiến
 \subsection{Động cơ học máy}
 \label{subsec:kq-ml}
 
-% TODO(cộng sự): bảng kết quả các mô hình (recall tại FPR 0,4%, AP, F1 cấp tiến trình, FPR trên Firefox lành tính, phép thử loại nhánh).
-
 Trong mô hình LightGBM tĩnh, entropy và độ dài dòng lệnh lần lượt chiếm 54,01\% và 39,81\% tổng độ lợi khi chia nút (Hình~\ref{fig:fd1-do-loi}). Hai đặc trưng này mô tả phân bố byte và kích thước của chuỗi lệnh. Tỷ trọng độ lợi chỉ cho biết các cây đã dựa vào đặc trưng nào khi phân tách mẫu huấn luyện; nó không cho biết mô hình có phân biệt được các tiến trình của cùng một ứng dụng hay không, nên điều này được kiểm tra riêng trên các lần chạy Firefox lành tính.
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.82\linewidth]{misc/fd1_do_loi_lightgbm.png}
-    \caption{Tỷ trọng độ lợi khi chia nút của các đặc trưng trong mô hình LightGBM tĩnh trên FiveDirections-1. Hình chỉ hiển thị các đặc trưng có độ lợi dương.}
+    \caption[Tỷ trọng độ lợi của các đặc trưng trong mô hình LightGBM tĩnh]{Tỷ trọng độ lợi khi chia nút của các đặc trưng trong mô hình LightGBM tĩnh trên FiveDirections-1. Hình chỉ hiển thị các đặc trưng có độ lợi dương.}
     \label{fig:fd1-do-loi}
 \end{figure}
 
 \paragraph{Kết quả ở cấp tiến trình.}
-Bảng~\ref{tab:fd1-ket-qua-tien-trinh} trình bày kết quả kiểm thử của năm mô hình tại các ngưỡng đã khóa. Trong 62 tiến trình dương, LightGBM tĩnh phát hiện 55, còn mô hình xếp chồng phát hiện 59. Chuyển sang mô hình xếp chồng giảm bốn trường hợp bỏ sót và tăng tám báo động giả. Recall tăng từ 88,71\% lên 95,16\%, trong khi F1 giảm từ 85,27\% xuống 83,69\%. Cả hai có FPR tổng thể dưới 0,5\%. Cả năm mô hình đều có F1 cấp tiến trình dưới mục tiêu 92\%.
+Bảng~\ref{tab:fd1-ket-qua-tien-trinh} trình bày kết quả kiểm thử của năm mô hình tại các ngưỡng đã khóa. Trong 62 tiến trình dương, LightGBM tĩnh phát hiện 55, còn mô hình xếp chồng phát hiện 59. Chuyển sang mô hình xếp chồng giảm bốn trường hợp bỏ sót và tăng tám báo động giả. Recall tăng từ 88,71\% lên 95,16\%, trong khi F1 giảm từ 85,27\% xuống 83,69\%. Cả hai có FPR tổng thể dưới 0,5\%. Cả năm mô hình đều có F1 cấp tiến trình dưới mốc 92\% ở Bảng~\ref{tab:muc-tieu}.
 
 % Nguồn: 05/test.csv, unit=process, slice=all hoặc firefox.
 \begin{table}[htbp]
     \centering
     \small
     \setlength{\tabcolsep}{4pt}
-    \caption{Kết quả kiểm thử trên 5\,634 tiến trình tại ngưỡng đã khóa. Các độ đo được ghi theo phần trăm. FPR Firefox chỉ tính trên 32 tiến trình Firefox nền.}
+    \caption[Kết quả kiểm thử ở cấp tiến trình]{Kết quả kiểm thử trên 5\,634 tiến trình tại ngưỡng đã khóa. Các độ đo được ghi theo phần trăm. FPR Firefox chỉ tính trên 32 tiến trình Firefox nền.}
     \label{tab:fd1-ket-qua-tien-trinh}
     \begin{tabular}{@{}lrrrrrrrr@{}}
         \hline
@@ -106,7 +103,7 @@ Bảng~\ref{tab:fd1-ket-qua-tien-trinh} trình bày kết quả kiểm thử c�
     \end{tabular}
 \end{table}
 
-LightGBM động khi dùng độc lập phát hiện 51 tiến trình dương với 83 báo động giả. Autoencoder và Isolation Forest chỉ phát hiện lần lượt 5 và 4 tiến trình dương tại các ngưỡng đã khóa. Mức Recall này mô tả hai phương pháp học từ nền với bộ đặc trưng và cách lấy mẫu nền của thực nghiệm FiveDirections-1.
+LightGBM động khi dùng độc lập phát hiện 51 tiến trình dương với 83 báo động giả. Autoencoder và Isolation Forest chỉ phát hiện lần lượt 5 và 4 tiến trình dương tại các ngưỡng đã khóa. Kết quả này gắn với bộ đặc trưng và cách lấy mẫu nền của thực nghiệm FiveDirections-1, chưa đủ để kết luận về hai phương pháp học từ nền nói chung.
 
 Ở ngưỡng đã hiệu chỉnh theo ngân sách 0,4\%, cả LightGBM tĩnh và mô hình xếp chồng đều phát hiện 28 trong 29 tiến trình dương của tập xác thực, tương ứng Recall 96,55\%. FPR cấp tiến trình trên tập xác thực lần lượt là 0,1795\% và 0,3290\%.
 
@@ -116,7 +113,7 @@ Trong Bảng~\ref{tab:fd1-xep-hang-kiem-thu}, mô hình xếp chồng đạt ROC
 % Nguồn: 05/test.csv, unit=process, slice=all.
 \begin{table}[htbp]
     \centering
-    \caption{Chỉ số xếp hạng ở cấp tiến trình trên tập kiểm thử FiveDirections-1.}
+    \caption[Chỉ số xếp hạng ở cấp tiến trình trên tập kiểm thử]{Chỉ số xếp hạng ở cấp tiến trình trên tập kiểm thử FiveDirections-1.}
     \label{tab:fd1-xep-hang-kiem-thu}
     \begin{tabular}{@{}lrrr@{}}
         \hline
@@ -136,7 +133,7 @@ Bảng~\ref{tab:fd1-ket-qua-cua-so} cho thấy thứ tự F1 của hai mô hình
 % Nguồn: 05/test.csv, unit=window, slice=all.
 \begin{table}[htbp]
     \centering
-    \caption{Kết quả kiểm thử trên 22\,863 cửa sổ tại các ngưỡng đã khóa.}
+    \caption[Kết quả kiểm thử ở cấp cửa sổ]{Kết quả kiểm thử trên 22\,863 cửa sổ tại các ngưỡng đã khóa.}
     \label{tab:fd1-ket-qua-cua-so}
     \begin{tabular}{@{}lrrrrr@{}}
         \hline
@@ -159,7 +156,7 @@ Phép đối chiếu dùng cùng vectơ đầu vào và cùng ngưỡng cho hai 
     \centering
     \small
     \setlength{\tabcolsep}{4pt}
-    \caption{Đối chiếu điểm ONNX với điểm mô hình gốc, riêng mô hình xếp chồng đối chiếu với điểm kết hợp từ hai đồ thị ONNX thành phần.}
+    \caption[Đối chiếu điểm ONNX với điểm của mô hình gốc]{Đối chiếu điểm ONNX với điểm mô hình gốc, riêng mô hình xếp chồng đối chiếu với điểm kết hợp từ hai đồ thị ONNX thành phần.}
     \label{tab:fd1-doi-chieu-onnx}
     \begin{tabular}{@{}lrrr@{}}
         \hline
@@ -182,7 +179,7 @@ Bảng~\ref{tab:fd1-chi-phi} sử dụng số đo của phiên kiểm thử cu�
     \centering
     \small
     \setlength{\tabcolsep}{4pt}
-    \caption{Dung lượng, opset và độ trễ suy diễn một vectơ trên CPU Kaggle. Dấu gạch ngang chỉ miền toán tử không có trong tệp ONNX.}
+    \caption[Dung lượng và độ trễ suy diễn của các mô hình]{Dung lượng, opset và độ trễ suy diễn một vectơ trên CPU Kaggle. Dấu gạch ngang chỉ miền toán tử không có trong tệp ONNX.}
     \label{tab:fd1-chi-phi}
     \begin{tabular}{@{}lrrrrr@{}}
         \hline
@@ -196,19 +193,281 @@ Bảng~\ref{tab:fd1-chi-phi} sử dụng số đo của phiên kiểm thử cu�
         \hline
     \end{tabular}
 \end{table}
-% Có thể chèn bảng kết quả:
-% \begin{table}[H]
-%     \centering
-%     \caption{Kết quả thực nghiệm.}
-%     \label{tab:ketqua}
-%     \begin{tabular}{lcc}
-%         \hline
-%         Mô hình & Độ chính xác & F1 \\
-%         \hline
-%         Baseline & 0.00 & 0.00 \\
-%         \hline
-%     \end{tabular}
-% \end{table}
+
+\section{Đánh giá tác tử dạng dịch vụ}
+\label{sec:danhgia-dichvu}
+
+Các mục trước đánh giá mô hình học máy ngoại tuyến trên dữ liệu FiveDirections-1. Mục này đánh giá toàn bộ tác tử khi chạy dạng dịch vụ Windows trên điểm cuối (Mục~\ref{sec:trienkhai}), với sự kiện ETW thật. Bốn mốc trong Bảng~\ref{tab:muc-tieu} chỉ đo được theo cách này: thời gian phát hiện, mức dùng CPU, bộ nhớ thường trú và tỷ lệ mất sự kiện ETW.
+
+\subsection{Môi trường và kịch bản đo}
+\label{subsec:dichvu-moitruong}
+
+Tác tử được build tại chỗ từ mã nguồn, đóng gói thành gói MSI và cài như mô tả ở Mục~\ref{sec:trienkhai}. Gói dùng bộ luật Sigma đã biên dịch sẵn (Mục~\ref{sec:dongcoluat}) và mô hình LightGBM tĩnh đã chọn ở Mục~\ref{sec:thao-luan-fd1}. Trước khi đóng gói, toàn bộ kiểm thử của tác tử (1651 phép kiểm) đều qua. Bảng~\ref{tab:dichvu-moitruong} ghi cấu hình máy đo và phiên bản các thành phần.
+
+\begin{table}[htbp]
+    \centering
+    \caption[Môi trường đo tác tử dạng dịch vụ]{Môi trường đo tác tử dạng dịch vụ.}
+    \label{tab:dichvu-moitruong}
+    \begin{tabular}{@{}ll@{}}
+        \hline
+        Thành phần & Giá trị \\
+        \hline
+        Loại máy & Máy xách tay thật, không dùng máy ảo \\
+        Bộ xử lý & AMD Ryzen 7 5800HS, 8 nhân, 16 luồng logic \\
+        Bộ nhớ & 16 GB (hệ điều hành báo 15,41 GB) \\
+        Hệ điều hành & Windows 11 Home, bản dựng 26300.10251 \\
+        Phiên bản gói MSI & 0.6.0 (LightGBM) \\
+        Bộ luật Sigma & SigmaHQ \texttt{r2026-04-01}, commit \texttt{552f3fe}, 1137 luật \\
+        Mô hình học máy & LightGBM tĩnh (ONNX) \\
+        Microsoft Defender & Tắt bảo vệ thời gian thực trong cả hai phiên đo \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Phép đo gồm hai phiên chạy riêng của dịch vụ, cùng cấu hình cài đặt mặc định.
+
+\textbf{Phiên tải lành tính} gồm hai pha liên tiếp:
+\begin{itemize}
+    \item \textbf{Pha rảnh} (30 phút): không có người dùng thao tác. Mọi sự kiện đến từ hoạt động nền của hệ điều hành.
+    \item \textbf{Pha tải} (120 phút): một tập lệnh lặp lại cùng một vòng thao tác. Mỗi vòng ghi và đọc một tệp tạm, ghi một giá trị Registry trong nhánh người dùng; cứ bốn vòng tạo một tiến trình \texttt{cmd.exe}, năm vòng xóa một tệp và mười vòng mở một kết nối TCP tới máy cục bộ. Tập lệnh đặt nhịp năm vòng mỗi giây nhưng thực tế chạy được 15.430 vòng trong 120 phút, khoảng 2,1 vòng mỗi giây, vì mỗi lần tạo \texttt{cmd.exe} phải chờ tiến trình kết thúc. Tải này sinh đủ các loại sự kiện tác tử thu thập (Mục~\ref{sec:thuthap}) nhưng không đại diện cho hoạt động của một người dùng thật.
+\end{itemize}
+
+\textbf{Phiên tấn công giả lập} gồm 10 phút rảnh, sau đó chạy lần lượt 14 kỹ thuật ATT\&CK \cite{mitre_attack} của bộ Atomic Red Team \cite{atomicredteam}: thực thi qua PowerShell, \texttt{cmd} và VBScript (T1059.001, T1059.003, T1059.005), WMI (T1047), tác vụ định thời (T1053.005), khóa Run và thư mục Startup (T1547.001), thực thi qua \texttt{mshta}, \texttt{regsvr32} và \texttt{rundll32} (T1218.005, T1218.010, T1218.011), tải công cụ từ xa (T1105), giải mã và làm rối (T1140, T1027), cùng hai kỹ thuật dò thông tin tiến trình và hệ thống (T1057, T1082). Với mỗi kỹ thuật, công cụ chạy của Atomic Red Team tải các tệp phụ trợ, chạy mọi kịch bản Windows của kỹ thuật đó (mỗi kịch bản giới hạn 120 giây), dọn dẹp, rồi nghỉ 20 giây trước kỹ thuật kế tiếp.
+
+Tác tử chạy ở cấu hình mặc định, nên một cảnh báo mức \textsc{Critical} sẽ kết thúc tiến trình thật, kể cả khi đó là báo động giả. Phép đo được làm trên máy thật thay vì máy ảo; số tiến trình của người dùng bị kết thúc trong hai phiên vì vậy là một kết quả cần báo cáo. Bảo vệ thời gian thực của Defender ở trạng thái tắt trong cả hai phiên, nên Defender không chặn kịch bản nào trước tác tử.
+
+\subsection{Độ đo}
+\label{subsec:dichvu-domo}
+
+Dịch vụ tự ghi một dòng số liệu mỗi 10 giây. Các độ đo dưới đây được tính từ các dòng này và từ cơ sở dữ liệu cảnh báo (Mục~\ref{sec:phanung}).
+
+\textbf{CPU.} Thời gian CPU của tiến trình dịch vụ trong mỗi chu kỳ, chia cho độ dài chu kỳ và số luồng logic của máy. Đây là phần trăm của toàn máy, cùng cách tính với mốc 3\% ở Bảng~\ref{tab:muc-tieu}; một luồng chạy hết công suất tương ứng $100/16 = 6{,}25\%$. CPU của toàn máy được ghi kèm để phân biệt lúc máy rảnh và lúc có tải.
+
+\textbf{Bộ nhớ.} Working set (phần bộ nhớ của tiến trình đang nằm trong RAM) và private bytes (bộ nhớ tiến trình đã cấp phát riêng). Mốc 150~MB được so với working set lớn nhất. Giá trị đầu và cuối mỗi pha được báo cáo để thấy bộ nhớ có tăng dần theo thời gian hay không, vì bản đồ PID của bộ phản ứng và cơ sở dữ liệu sự kiện không có cơ chế dọn (Mục~\ref{sec:chiphi}).
+
+\textbf{Tỷ lệ mất sự kiện ETW.} Gọi $\Delta N_{\mathrm{recv}}$ là số sự kiện tác tử nhận được và $\Delta N_{\mathrm{lost}}$ là số sự kiện phiên ETW báo không ghi được trong cùng một khoảng thời gian; tỷ lệ mất là
+\begin{equation}
+    r_{\mathrm{lost}} = \frac{\Delta N_{\mathrm{lost}}}{\Delta N_{\mathrm{recv}} + \Delta N_{\mathrm{lost}}}.
+    \label{eq:etw-loss}
+\end{equation}
+$\Delta N_{\mathrm{lost}}$ lấy từ bộ đếm của chính phiên ETW (Mục~\ref{sec:thuthap}). Sự kiện bị loại ở bộ đệm vòng của tác tử được đếm riêng và không tính vào $r_{\mathrm{lost}}$.
+
+\textbf{Thời gian xử lý mỗi sự kiện.} Thời gian từ lúc luồng tiêu thụ lấy một sự kiện ra khỏi bộ đệm vòng đến khi xong các bước luật, học máy, hợp nhất, phản ứng và ghi cảnh báo. Phân vị p50 và p99 được tính trong từng chu kỳ 10 giây; bảng kết quả báo cáo trung vị của các giá trị p50 và giá trị lớn nhất của các giá trị p99.
+
+\textbf{Độ trễ giao nhận ETW.} Thời gian từ dấu thời gian ETW gắn cho sự kiện đến lúc tác tử nhận được sự kiện. Đại lượng này phụ thuộc chủ yếu vào cơ chế đệm của ETW, và được báo cáo riêng để giải thích thời gian phát hiện tính từ lúc sự kiện thật sự xảy ra.
+
+\textbf{Thời gian phát hiện.} Với mỗi cảnh báo, thời gian từ lúc tác tử nhận sự kiện tạo tiến trình của tiến trình bị cảnh báo đến lúc ghi cảnh báo (Mục~\ref{sec:phanung}). MTTD là trung bình của đại lượng này; p50, p95 và giá trị lớn nhất được báo cáo kèm. Cảnh báo về tiến trình đã tồn tại trước khi dịch vụ khởi động không có sự kiện tạo tiến trình nên bị loại. Với cảnh báo sinh từ sự kiện tệp hay Registry của một tiến trình đã chạy lâu, đại lượng này gồm cả thời gian tiến trình đó đã sống, nên kết quả được tách thêm theo cảnh báo có ghi dòng lệnh, tức cảnh báo sinh từ chính sự kiện tạo tiến trình. MTTD không gồm độ trễ giao nhận ETW.
+
+\subsection{Kết quả với tải lành tính}
+\label{subsec:dichvu-ketqua}
+
+Trong phiên tải lành tính, tác tử xử lý 1.958.138 sự kiện trong 150 phút mà \textbf{không sinh cảnh báo nào} và \textbf{không kết thúc tiến trình nào}. Bảng~\ref{tab:dichvu-tainguyen} tóm tắt tài nguyên theo pha, cột cuối là phiên tấn công giả lập để đối chiếu (Mục~\ref{subsec:dichvu-art}); Hình~\ref{fig:dichvu-perf} vẽ CPU và working set theo thời gian.
+
+\begin{table}[htbp]
+    \centering
+    \caption[Tài nguyên của tác tử theo pha đo]{Tài nguyên của tác tử theo pha đo. CPU tính theo phần trăm của toàn máy. Cột phiên tấn công tính đến hết phút 73,6 (Mục~\ref{subsec:dichvu-aptluc}).}
+    \label{tab:dichvu-tainguyen}
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{@{}lccc@{}}
+        \hline
+        & \multicolumn{2}{c}{Phiên tải lành tính} & Phiên tấn công \\
+        Đại lượng & Pha rảnh & Pha tải & Pha tấn công \\
+        \hline
+        Thời lượng (phút) & 30 & 120 & 63,6 \\
+        CPU trung bình / p95 / lớn nhất (\%) & 0,12 / 0,65 / 2,38 & 0,19 / 0,73 / 1,66 & 0,97 / 4,71 / 5,50 \\
+        CPU toàn máy trung bình (\%) & 0,9 & 1,3 & 3,8 \\
+        Working set đầu / cuối / lớn nhất (MB) & 55,5 / 68,5 / 74,4 & 68,8 / 81,5 / 82,8 & 68,6 / 156,9 / 415,0 \\
+        Private bytes đầu / cuối / lớn nhất (MB) & 38,5 / 50,8 / 56,7 & 50,8 / 63,7 / 65,0 & 50,7 / 242,0 / 399,6 \\
+        Số sự kiện đã xử lý & 302.724 & 1.643.185 & 4.360.737 \\
+        Sự kiện mỗi giây, trung bình / lớn nhất & 169 / 2.574 & 229 / 3.584 & 1.140 / 6.909 \\
+        Sự kiện tệp / Registry / tiến trình (\%) & 84,0 / 15,9 / 0,0 & 89,1 / 9,9 / 1,0 & 92,3 / 7,6 / 0,1 \\
+        Sự kiện mất ở phiên ETW & 0 & 0 & 1.979.846 \\
+        Tỷ lệ mất $r_{\mathrm{lost}}$ (\%) & 0 & 0 & 16,74 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\pgfplotsset{dvplot/.style={width=0.94\textwidth, height=3.6cm, xmin=0, grid=major, grid style={gray!25},
+    tick label style={font=\scriptsize}, label style={font=\footnotesize},
+    /pgf/number format/use comma, /pgf/number format/1000 sep={.}, scaled y ticks=false}}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[dvplot, name=cpu, xmax=150, ymin=0, ymax=2.5, ylabel={CPU (\%)}, xticklabels={}]
+            \fill[gray!12] (axis cs:0,0) rectangle (axis cs:30,2.5);
+            \node[font=\scriptsize, anchor=north west] at (axis cs:1,2.45) {rảnh};
+            \node[font=\scriptsize, anchor=north west] at (axis cs:31,2.45) {tải lành tính};
+            \addplot[very thin, black] table[x=t_min, y=cpu, col sep=comma] {misc/data/dichvu-perf.csv};
+        \end{axis}
+        \begin{axis}[dvplot, at={(cpu.south west)}, anchor=north west, yshift=-0.25cm, xmax=150, ymin=40, ymax=90,
+            ylabel={Working set (MB)}, xlabel={Thời gian từ đầu phiên (phút)}]
+            \fill[gray!12] (axis cs:0,40) rectangle (axis cs:30,90);
+            \addplot[thick, blue!70!black] table[x=t_min, y=ws, col sep=comma] {misc/data/dichvu-perf.csv};
+        \end{axis}
+    \end{tikzpicture}
+    \caption[CPU và bộ nhớ của tác tử với tải lành tính]{CPU và working set của tác tử theo thời gian trong phiên tải lành tính. Nền xám là pha rảnh.}
+    \label{fig:dichvu-perf}
+\end{figure}
+
+CPU trung bình của tác tử là 0,12\% khi rảnh và 0,19\% khi tải, thấp hơn mốc 3\% khoảng mười lăm lần; giá trị lớn nhất trong cả phiên là 2,38\%. Không có sự kiện ETW nào bị mất và bộ đệm vòng không phải bỏ sự kiện nào. Working set tăng dần từ 55,5~MB lên 82,8~MB qua 150 phút, mức tăng chậm dần ở cuối phiên nhưng chưa dừng hẳn; phép đo dài hơn mới cho biết bộ nhớ có ổn định ở một mức hay không. Gần 90\% sự kiện là sự kiện tệp, đúng với nhận định ở Mục~\ref{sec:thuthap} rằng tệp là nguồn sự kiện chiếm ưu thế.
+
+Bảng~\ref{tab:dichvu-dotre} ghi các đại lượng độ trễ. Thời gian xử lý một sự kiện có trung vị 18,5~$\mu$s khi tải, và p99 lớn nhất trong mọi chu kỳ là 568~$\mu$s. Độ trễ giao nhận ETW có trung vị khoảng 1,75--1,84~s ở cả lúc rảnh và lúc tải, nên đây là độ trễ do cơ chế đệm của phiên ETW chứ không do tải. Phiên này không có cảnh báo nên không có thời gian phát hiện.
+
+\begin{table}[htbp]
+    \centering
+    \caption[Độ trễ xử lý và thời gian phát hiện]{Độ trễ xử lý và thời gian phát hiện của tác tử. Cột phiên tấn công tính đến hết phút 73,6.}
+    \label{tab:dichvu-dotre}
+    \footnotesize
+    \begin{tabular}{@{}lccc@{}}
+        \hline
+        Đại lượng & Pha rảnh & Pha tải lành tính & Pha tấn công \\
+        \hline
+        Xử lý mỗi sự kiện, trung vị p50 ($\mu$s) & 0,8 & 18,5 & 1,1 \\
+        Xử lý mỗi sự kiện, p99 lớn nhất ($\mu$s) & 263 & 568 & 250 \\
+        Giao nhận ETW, trung vị p50 / p99 (s) & 1,84 / 2,68 & 1,74 / 2,67 & 1,85 / 2,64 \\
+        Giao nhận ETW, lớn nhất (s) & 4,2 & 7,1 & 97,9 \\
+        \hline
+        \multicolumn{4}{@{}l}{Thời gian phát hiện (chỉ phiên tấn công có cảnh báo)} \\
+        \multicolumn{3}{@{}l}{Mọi cảnh báo: số mẫu / MTTD (ms)} & 172 / 3.166 \\
+        \multicolumn{3}{@{}l}{Mọi cảnh báo: p50 / p95 / lớn nhất (ms)} & 0 / 206 / 535.151 \\
+        \multicolumn{3}{@{}l}{Cảnh báo có dòng lệnh: số mẫu / p50 / p95 / lớn nhất (ms)} & 111 / 0 / 2 / 4 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsection{Kết quả với tấn công giả lập}
+\label{subsec:dichvu-art}
+
+Phiên tấn công chạy ổn định đến phút 73,6, ngay sau kỹ thuật T1027. Sau thời điểm đó tác tử gặp một lỗi ở bộ cắt tỉa đồ thị và ngừng xử lý sự kiện (Mục~\ref{subsec:dichvu-aptluc}); mọi số liệu dưới đây tính đến hết phút 73,6, và hai kỹ thuật chạy sau đó, T1057 và T1082, không đánh giá được. Cả 176 cảnh báo của phiên đều nằm trong khoảng này.
+
+\textbf{Phát hiện.} Bảng~\ref{tab:dichvu-atomic} và Hình~\ref{fig:dichvu-atomic} ghi các cảnh báo trong khoảng thời gian chạy của từng kỹ thuật, cộng 20 giây sau đó. Cảnh báo về \texttt{whoami.exe} được tính riêng: lệnh \texttt{whoami.exe} được gọi lặp lại ở mọi kỹ thuật, kể cả trước kỹ thuật đầu tiên, nên 36 cảnh báo mức \textsc{Medium} của luật \emph{Whoami.EXE Execution Anomaly} không gắn với kỹ thuật cụ thể nào. Cả 12 kỹ thuật được đánh giá đều sinh cảnh báo. Ở 9 kỹ thuật, cảnh báo trúng hành vi cốt lõi của kỹ thuật, ví dụ \texttt{regsvr32} nạp DLL từ thư mục lạ, \texttt{certutil -decode}, hay tệp kịch bản được đặt vào thư mục Startup. Ở ba kỹ thuật còn lại, phát hiện yếu hơn: với T1059.003 chỉ có một luật mức \textsc{Medium} về đọc lệnh từ đầu vào chuẩn của \texttt{cmd.exe}; với T1059.005 và T1027, cảnh báo chỉ đến từ phần tải hoặc gửi dữ liệu qua mạng trong lệnh của kịch bản, không đến từ VBScript hay thao tác làm rối mã.
+
+\begin{table}[htbp]
+    \centering
+    \caption[Kết quả với các kỹ thuật Atomic Red Team]{Kết quả của tác tử với các kỹ thuật Atomic Red Team, không tính cảnh báo về \texttt{whoami.exe}. KT: số tiến trình bị kết thúc; TB: số lần kết thúc thất bại (\texttt{FAILED}).}
+    \label{tab:dichvu-atomic}
+    \footnotesize
+    \begin{tabularx}{\textwidth}{@{}llcccX@{}}
+        \hline
+        Kỹ thuật & Nội dung & Cảnh báo & Mức cao nhất & KT / TB & Luật hoặc nguồn tiêu biểu \\
+        \hline
+        T1059.001 & PowerShell & 21 & \textsc{Critical} & 0 / 2 & tải công cụ qua \texttt{DownloadString}, lệnh Base64; một cảnh báo do học máy \\
+        T1059.003 & \texttt{cmd} & 3 & \textsc{High} & 0 / 0 & đọc lệnh từ đầu vào chuẩn của \texttt{cmd.exe} \\
+        T1059.005 & VBScript & 2 & \textsc{High} & 0 / 0 & tải công cụ từ xa \\
+        T1047 & WMI & 5 & \textsc{High} & 0 / 0 & tạo tiến trình qua \texttt{wmic} \\
+        T1053.005 & Tác vụ định thời & 8 & \textsc{High} & 0 / 0 & tác vụ chạy payload mã hóa; vượt UAC qua Event Viewer \\
+        T1547.001 & Khóa Run, Startup & 23 & \textsc{Critical} & 0 / 4 & ghi khóa Run; kịch bản chạy từ thư mục Startup \\
+        T1218.005 & \texttt{mshta} & 11 & \textsc{Critical} & 1 / 3 & \texttt{mshta} chạy VBScript, HTA từ xa \\
+        T1218.010 & \texttt{regsvr32} & 3 & \textsc{Critical} & 1 / 0 & \texttt{regsvr32} nạp DLL từ thư mục lạ \\
+        T1218.011 & \texttt{rundll32} & 12 & \textsc{Critical} & 1 / 3 & gọi hàm HTA của \texttt{mshtml}; DLL mang đuôi ảnh \\
+        T1105 & Tải công cụ từ xa & 23 & \textsc{Critical} & 3 / 0 & \texttt{certutil -urlcache}, \texttt{bitsadmin}, \texttt{curl}, \texttt{certreq} \\
+        T1140 & Giải mã tệp & 6 & \textsc{Critical} & 0 / 2 & \texttt{certutil -encode/-decode}, cả bản đã đổi tên \\
+        T1027 & Làm rối mã & 1 & \textsc{High} & 0 / 0 & lệnh gửi dữ liệu qua \texttt{Invoke-WebRequest} \\
+        T1057 & Dò tiến trình & \multicolumn{4}{l}{không đánh giá được (tác tử ngừng xử lý)} \\
+        T1082 & Dò thông tin hệ thống & \multicolumn{4}{l}{không đánh giá được (tác tử ngừng xử lý)} \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[xbar stacked, width=0.82\textwidth, height=7.2cm, bar width=7pt, xmin=0, xmax=25,
+            symbolic y coords={T1027,T1140,T1105,T1218.011,T1218.010,T1218.005,T1547.001,T1053.005,T1047,T1059.005,T1059.003,T1059.001},
+            ytick=data, tick label style={font=\scriptsize}, label style={font=\footnotesize},
+            xlabel={Số cảnh báo}, legend style={font=\scriptsize, at={(0.5,1.02)}, anchor=south, draw=none}, legend columns=3,
+            legend cell align=left, xmajorgrids, grid style={gray!25}]
+            \addplot[fill=yellow!60!orange!40, draw=black!50] coordinates {(7,T1059.001) (1,T1059.003) (0,T1059.005) (1,T1047) (2,T1053.005) (5,T1547.001) (1,T1218.005) (0,T1218.010) (2,T1218.011) (1,T1105) (0,T1140) (0,T1027)};
+            \addplot[fill=orange!70, draw=black!50] coordinates {(12,T1059.001) (2,T1059.003) (2,T1059.005) (4,T1047) (6,T1053.005) (14,T1547.001) (6,T1218.005) (2,T1218.010) (6,T1218.011) (19,T1105) (4,T1140) (1,T1027)};
+            \addplot[fill=red!75!black, draw=black!50] coordinates {(2,T1059.001) (0,T1059.003) (0,T1059.005) (0,T1047) (0,T1053.005) (4,T1547.001) (4,T1218.005) (1,T1218.010) (4,T1218.011) (3,T1105) (2,T1140) (0,T1027)};
+            \legend{\textsc{Medium}, \textsc{High}, \textsc{Critical}}
+        \end{axis}
+    \end{tikzpicture}
+    \caption[Cảnh báo theo mức với từng kỹ thuật Atomic Red Team]{Số cảnh báo theo mức với 12 kỹ thuật Atomic Red Team đánh giá được, không tính cảnh báo về \texttt{whoami.exe}.}
+    \label{fig:dichvu-atomic}
+\end{figure}
+
+\textbf{Phản ứng.} Trong 176 cảnh báo có 59 cảnh báo \textsc{Medium} (chỉ ghi lại), 97 cảnh báo \textsc{High} (ghi kèm đề xuất cô lập) và 20 cảnh báo \textsc{Critical}. Với 20 cảnh báo \textsc{Critical}, tác tử kết thúc được 6 tiến trình. 14 lần còn lại ghi trạng thái \texttt{FAILED}, tức lời gọi kết thúc tiến trình không thành công; các tiến trình này đều là lệnh chạy ngắn (\texttt{cscript}, \texttt{mshta}, \texttt{rundll32}, \texttt{certutil}, \texttt{powershell}) nên nhiều khả năng đã thoát trước khi lệnh kết thúc tới nơi. Cả 6 tiến trình bị kết thúc đều là công cụ do kịch bản tấn công khởi chạy (\texttt{mshta}, \texttt{regsvr32}, \texttt{rundll32}, hai lần \texttt{certutil}, \texttt{bitsadmin}); không có tiến trình nào của người dùng bị kết thúc trong cả hai phiên.
+
+\textbf{Nguồn của các quyết định \textsc{Critical}.} Không có luật Sigma mức \texttt{critical} nào khớp trong phiên này. 19 cảnh báo \textsc{Critical} đến từ một luật mức \texttt{high} đi cùng mẫu đồ thị, tức điểm $\min(1;\ 1{,}3 \times (0{,}75 + 0{,}2)) = 1$ theo~\eqref{eq:fusion-final}. Cảnh báo còn lại đến từ động cơ học máy: một lệnh PowerShell mang tham số Base64 không khớp luật nào nhưng có điểm học máy 0,971. Không có cảnh báo \textsc{Critical} nào chỉ dựa trên một luật. Điều này đúng với tính chất của bộ hợp nhất ở Mục~\ref{sec:hopnhat}: một luật mức \texttt{high} đứng một mình chỉ cho mức \textsc{High}, còn quyết định kết thúc tiến trình cần thêm tín hiệu từ nguồn thứ hai.
+
+\textbf{Báo động giả trên tiến trình nền.} Trong phiên tấn công có 8 cảnh báo về tiến trình nền của máy không do kịch bản khởi chạy: 6 cảnh báo \textsc{Medium} (\texttt{msedge.exe}, hai tiến trình OneDrive, \texttt{tiworker.exe}, \texttt{secedit.exe} và một tiến trình không xác định được tên) và 2 cảnh báo \textsc{High} (\texttt{svchost.exe} với luật về vị trí tệp hệ thống bất thường, và trình cập nhật OneDrive). Không cảnh báo nào trong số này dẫn tới kết thúc tiến trình.
+
+\subsection{Kiểm thử áp lực và các giới hạn bộc lộ}
+\label{subsec:dichvu-aptluc}
+
+Phiên tấn công đồng thời là một phép thử áp lực: tốc độ sự kiện lớn nhất đạt 6.909 sự kiện/s, gấp khoảng 1,9 lần đỉnh 3.584 sự kiện/s của phiên tải lành tính. Hình~\ref{fig:dichvu-art} cho thấy hai giới hạn của tác tử lộ ra trong điều kiện này.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[dvplot, name=eps, xmax=102, ymin=0, ymax=25000, ylabel={Sự kiện/s}, xticklabels={},
+            legend style={font=\scriptsize, at={(0.5,1.04)}, anchor=south, draw=none}, legend columns=2, legend cell align=left]
+            \fill[gray!25] (axis cs:73.64,0) rectangle (axis cs:102,25000);
+            \addplot[very thin, black] table[x=t_min, y expr={min(\thisrow{eps},25000)}, col sep=comma] {misc/data/dichvu-art.csv};
+            \addplot[thin, red!80!black, fill=red!30, fill opacity=0.6] table[x=t_min, y expr={min(\thisrow{lost},25000)}, col sep=comma] {misc/data/dichvu-art.csv} \closedcycle;
+            \legend{nhận và xử lý, mất ở phiên ETW}
+        \end{axis}
+        \begin{axis}[dvplot, name=cpu, at={(eps.south west)}, anchor=north west, yshift=-0.25cm, xmax=102, ymin=0, ymax=8,
+            ylabel={CPU (\%)}, xticklabels={}]
+            \fill[gray!25] (axis cs:73.64,0) rectangle (axis cs:102,8);
+            \draw[dashed, gray] (axis cs:0,6.25) -- (axis cs:102,6.25);
+            \node[font=\scriptsize, anchor=south west, fill=white, inner sep=1pt] at (axis cs:1,6.35) {một luồng (6,25\%)};
+            \addplot[very thin, black] table[x=t_min, y=cpu, col sep=comma] {misc/data/dichvu-art.csv};
+        \end{axis}
+        \begin{axis}[dvplot, at={(cpu.south west)}, anchor=north west, yshift=-0.25cm, xmax=102, ymin=0, ymax=550,
+            ylabel={Working set (MB)}, xlabel={Thời gian từ đầu phiên (phút)}]
+            \fill[gray!25] (axis cs:73.64,0) rectangle (axis cs:102,550);
+            \draw[dashed, gray] (axis cs:0,150) -- (axis cs:102,150);
+            \node[font=\scriptsize, anchor=south west, fill=white, inner sep=1pt] at (axis cs:40,155) {mốc 150 MB};
+            \node[font=\scriptsize, align=center] at (axis cs:88,250) {loại khỏi\\phân tích};
+            \addplot[thick, blue!70!black] table[x=t_min, y=ws, col sep=comma] {misc/data/dichvu-art.csv};
+        \end{axis}
+    \end{tikzpicture}
+    \caption[Luồng sự kiện, CPU và bộ nhớ của tác tử trong phiên tấn công giả lập]{Luồng sự kiện, CPU và working set của tác tử trong phiên tấn công giả lập. Trục sự kiện cắt ở 25.000 sự kiện/s. Nền xám là đoạn sau lỗi cắt tỉa đồ thị, bị loại khỏi phân tích.}
+    \label{fig:dichvu-art}
+\end{figure}
+
+\textbf{Thông lượng.} Toàn bộ 1.979.846 sự kiện ETW bị mất trong cửa sổ phân tích tập trung ở ba đợt, quanh phút 17, phút 31 và phút 34--35, khi các kịch bản sinh dồn dập sự kiện tệp với tốc độ duy trì nhiều nghìn sự kiện mỗi giây. Trong các đợt này, độ trễ giao nhận lớn nhất lên tới 98~s và CPU của tác tử khoảng 4,7\%, xấp xỉ 0,75 luồng. Ở đợt đầu, đồ thị phả hệ mới có khoảng 7.400 đỉnh, nên nguyên nhân không nằm ở kích thước đồ thị mà ở thông lượng của luồng tiêu thụ duy nhất, vào khoảng 6.500 sự kiện/s trên máy đo. Bộ đệm vòng không phải bỏ sự kiện nào và phiên ETW riêng cho dòng lệnh tiến trình không mất sự kiện nào; phần mất nằm ở bộ đệm của phiên ETW chính. Working set tăng theo các đợt này, lên lớn nhất 415~MB ở phút 34,5, rồi giảm về khoảng 150--240~MB khi tốc độ sự kiện hạ xuống.
+
+\textbf{Lỗi cắt tỉa đồ thị.} Từ phút 73,8, trùng lúc công cụ chạy của Atomic Red Team tải và giải nén công cụ phụ trợ cho T1057, tác tử nhận khoảng 6.000 sự kiện tệp mỗi giây và đồ thị phả hệ tăng từ khoảng 60.000 lên hơn 200.000 đỉnh trong chưa đầy hai phút. Khi số đỉnh vượt ngưỡng mềm 200.000, bộ cắt tỉa được gọi sau mỗi sự kiện thay vì mỗi 5 giây (Mục~\ref{sec:dothi}). Bộ cắt tỉa chỉ xóa nút tài nguyên mà không tiến trình còn sống nào trỏ tới, trong khi các tệp này vẫn gắn với tiến trình đang chạy, nên không xóa được đỉnh nào và đồ thị nằm yên trên ngưỡng. Mỗi sự kiện vì vậy kéo theo một lần duyệt và dựng lại toàn bộ đồ thị: từ phút 74,7, tác tử chỉ còn xử lý khoảng 6,5 sự kiện/s với một luồng chạy hết công suất (CPU 6,25\% trên Hình~\ref{fig:dichvu-art}), phiên ETW không được tiêu thụ và số sự kiện mất tăng nhanh. Lỗi này không làm tác tử dừng hẳn và không làm mất cảnh báo đã ghi, nhưng làm tác tử mất khả năng quan sát cho tới khi dịch vụ được khởi động lại. Hướng khắc phục là giới hạn tần suất gọi bộ cắt tỉa khi đã vượt ngưỡng, và giới hạn số tài nguyên mỗi tiến trình được giữ trên đồ thị, như bộ cắt tỉa đã làm với tiến trình hệ thống.
+
+\textbf{Đối chiếu với các mốc.} Bảng~\ref{tab:dichvu-mocdo} đặt kết quả cạnh bốn mốc ở Bảng~\ref{tab:muc-tieu}. Hai mốc còn lại, F1 và FPR cấp tiến trình, đã được đánh giá trên FiveDirections-1 ở Mục~\ref{sec:domo-fd1}. Với tải lành tính, tác tử đạt các mốc CPU, bộ nhớ và mất sự kiện; khi chịu tải tấn công dồn dập vượt thông lượng của luồng tiêu thụ, mốc bộ nhớ và mốc mất sự kiện không đạt.
+
+\begin{table}[htbp]
+    \centering
+    \caption[Kết quả đo so với các mốc định lượng]{Kết quả đo tác tử dạng dịch vụ so với các mốc ở Bảng~\ref{tab:muc-tieu}. Phiên tấn công tính đến hết phút 73,6.}
+    \label{tab:dichvu-mocdo}
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{@{}lllll@{}}
+        \hline
+        Đại lượng & Mốc & Tải lành tính & Tấn công giả lập & Đạt \\
+        \hline
+        MTTD & $< 100$~ms & không có cảnh báo & 3.166~ms (p95 206~ms) & Không \\
+        \quad cảnh báo có dòng lệnh & & & p95 2~ms, lớn nhất 4~ms & Có \\
+        CPU trung bình khi tải & $< 3\%$ & 0,19\% & 0,97\% & Có \\
+        Working set lớn nhất & $< 150$~MB & 82,8~MB & 415,0~MB & Tải lành tính \\
+        Tỷ lệ mất sự kiện ETW & $< 0{,}1\%$ & 0\% & 16,74\% & Tải lành tính \\
+        \hline
+    \end{tabular}
+\end{table}
+
+MTTD trung bình 3.166~ms bị kéo lên bởi một số ít cảnh báo trên tiến trình đã chạy lâu, lớn nhất là cảnh báo về \texttt{tiworker.exe} ở giây thứ 535 kể từ khi tiến trình này được tạo. Với cảnh báo sinh từ chính sự kiện tạo tiến trình, tác tử ra quyết định trong không quá 4~ms. Thời gian từ lúc sự kiện xảy ra đến lúc có cảnh báo vì vậy chủ yếu là độ trễ giao nhận của ETW, khoảng 1,8~s ở trung vị, nằm ngoài phần xử lý của tác tử.
+
+\subsection{Giới hạn của phép đo}
+\label{subsec:dichvu-gioihan}
+
+\begin{itemize}
+    \item Phép đo chỉ thực hiện trên một máy thật, với Defender tắt và một tải lành tính giả lập có nhịp cố định. CPU, bộ nhớ và tốc độ sự kiện trên máy của người dùng thật có thể khác.
+    \item Phiên tấn công bị cắt ở phút 73,6 vì lỗi cắt tỉa đồ thị; T1057 và T1082 không đánh giá được. Phép đo cần được lặp lại sau khi sửa lỗi này.
+    \item Bộ luật chạy trên tác tử còn ba lỗi đã biết ở động cơ luật (Mục~\ref{subsec:luat-han-che}). Số cảnh báo và kết quả Atomic Red Team có thể thay đổi sau khi sửa.
+    \item Dịch vụ chạy với cấu hình mặc định, không thu sự kiện DNS, nên không có loại sự kiện này trong số liệu.
+    \item Atomic Red Team được chạy một lần cho mỗi kỹ thuật. Kết quả cho biết tác tử có phản ứng với các kịch bản đó hay không, chưa đủ để tính độ phủ hay tỷ lệ phát hiện. Cảnh báo được gán cho kỹ thuật theo khoảng thời gian chạy, nên một số cảnh báo có thể do tệp hay tiến trình còn sót lại từ kịch bản trước.
+    \item Thời gian phát hiện tính từ lúc tác tử nhận sự kiện tạo tiến trình, không tính từ lúc tiến trình thật sự được tạo. Phần chênh lệch là độ trễ giao nhận ETW ở Bảng~\ref{tab:dichvu-dotre}.
+\end{itemize}
 
 \section{Phân tích và thảo luận}
 \label{sec:thao-luan-fd1}
@@ -225,3 +484,6 @@ Trong phép xác thực giữ lại từng nhánh phả hệ dương, mô hình 
 
 \paragraph{Lựa chọn mô hình cho tác tử.}
 LightGBM tĩnh được chọn làm mô hình chính trước khi kiểm thử. Kết quả ở các bảng~\ref{tab:fd1-ket-qua-tien-trinh} và~\ref{tab:fd1-chi-phi} cho thấy lựa chọn này đạt F1 cấp tiến trình cao hơn, tạo ít báo động giả hơn và có P95 thấp hơn mô hình xếp chồng. Mô hình xếp chồng phù hợp để khảo sát trong trường hợp chi phí bỏ sót cao hơn chi phí xem xét thêm báo động. Điểm của phương án này sử dụng hai bộ đếm luồng được tổng hợp từ CDM. Tác tử Windows tính hai đại lượng xấp xỉ từ ETW (Mục~\ref{subsec:ml-suydien}), nên một hành vi có thể tạo các vectơ đầu vào khác nhau giữa hai môi trường dù sử dụng cùng tệp ONNX.
+
+\paragraph{Mô hình học máy trên tác tử thật.}
+Phép đo ở Mục~\ref{sec:danhgia-dichvu} cho thêm một góc nhìn về vấn đề này. Trong 176 cảnh báo của phiên tấn công giả lập, 174 cảnh báo có điểm học máy nằm trong khoảng 0,0999--0,1003, một cảnh báo có điểm 0,269 và chỉ một cảnh báo có điểm 0,971, là lệnh PowerShell mang tham số Base64 đã nói ở Mục~\ref{subsec:dichvu-art}. Các tiến trình bị cảnh báo gồm \texttt{mshta}, \texttt{regsvr32}, \texttt{rundll32}, \texttt{certutil} do kịch bản tấn công khởi chạy, nhưng mô hình chấm chúng gần như cùng một điểm thấp. Vì vậy trong phiên này, gần như mọi quyết định đến từ luật và mẫu đồ thị, và động cơ học máy chỉ đóng góp một cảnh báo \textsc{Critical}. Trong phiên tải lành tính, không có tiến trình nào đạt mức \textsc{Medium}, nên mô hình cũng không tạo báo động giả. Số liệu hiện có không đủ để tách hai nguyên nhân có thể: vectơ đặc trưng tạo từ ETW khác phân phối với vectơ tạo từ CDM, hoặc mô hình học trên một chiến dịch tấn công qua Firefox không khái quát sang các kỹ thuật Atomic Red Team. Cả hai đều dẫn tới đề xuất đã nêu: đối chiếu từng đặc trưng giữa hai nguồn dữ liệu và thu thêm dữ liệu có nhãn từ chính tác tử.

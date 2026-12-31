@@ -17,41 +17,51 @@ Trong một giải pháp EDR, tác tử cài trên điểm cuối có thể ch�
 
 \begin{figure}[H]
     \centering
-    \begin{tikzpicture}[
-        >=stealth, font=\small,
-        ep/.style={draw, rounded corners, fill=gray!12, minimum width=2.3cm, minimum height=0.9cm, align=center},
-        srv/.style={draw, rounded corners, fill=blue!8, minimum width=4.2cm, minimum height=1.4cm, align=center},
-        lbl/.style={font=\footnotesize, align=center}
-    ]
-        \node[srv] (srv) at (0,3) {Máy chủ / nền tảng đám mây\\\footnotesize lưu trữ, tương quan, phát hiện};
-        \node[ep] (e1) at (-4,0) {Điểm cuối 1\\\footnotesize tác tử (cảm biến)};
-        \node[ep] (e2) at (0,0)  {Điểm cuối 2\\\footnotesize tác tử (cảm biến)};
-        \node[ep] (e3) at (4,0)  {Điểm cuối $n$\\\footnotesize tác tử (cảm biến)};
-        \foreach \e/\dx in {e1/-1.2, e2/0, e3/1.2} {
-            \draw[->, thick] ([xshift=-3pt]\e.north) -- ([xshift=\dx cm-3pt]srv.south);
-            \draw[<-, thick, dashed] ([xshift=3pt]\e.north) -- ([xshift=\dx cm+3pt]srv.south);
-        }
-        \node[lbl, anchor=west] at (5.4,2.2) {nét liền: sự kiện thô\\nét đứt: lệnh phản ứng};
-    \end{tikzpicture}
-    \caption{Mô hình EDR với phần phân tích đặt tại máy chủ: mọi sự kiện thô đi qua mạng trước khi có quyết định phát hiện và phản ứng.}
+    \includegraphics[width=0.85\textwidth]{misc/edr_centralized_model.png}
+    \caption[Kiến trúc EDR theo mô hình tập trung]{Kiến trúc điển hình của một giải pháp EDR theo mô hình tập trung, trong đó toàn bộ thiết bị đầu cuối phải liên tục trao đổi dữ liệu với dịch vụ quản trị và phân tích trên nền tảng đám mây\protect\footnotemark.}
     \label{fig:edr-centralized}
 \end{figure}
+\footnotetext{Nguồn: \url{https://vietnetco.vn/solutions/soc-and-noc/edr}.}
 
-Đặt năng lực phân tích ngay tại tác tử (agent-side detection) giúp giảm cả ba ràng buộc trên: quyết định được đưa ra trên điểm cuối, chỉ cảnh báo đã tổng hợp cần gửi về trung tâm, và tác tử vẫn hoạt động khi mất kết nối. Đổi lại, tác tử phải chạy trong giới hạn tài nguyên của máy người dùng, nên các phương pháp nặng như mạng nơ-ron đồ thị trên toàn bộ đồ thị hệ thống khó áp dụng trực tiếp. Khóa luận chọn hướng kết hợp ba thành phần nhẹ: luật phát hiện Sigma \cite{sigmahq} gắn nhãn kỹ thuật MITRE ATT\&CK \cite{mitre_attack} cho các dấu hiệu đã biết, mô hình học máy dạng cây quyết định tăng cường cho các dấu hiệu hành vi, và đồ thị phả hệ duy trì trong bộ nhớ để cung cấp ngữ cảnh nhân quả cho cả hai.
+Đặt năng lực phân tích ngay tại tác tử (agent-side detection) giúp giảm cả ba ràng buộc trên: quyết định được đưa ra trên điểm cuối, chỉ cảnh báo đã tổng hợp cần gửi về trung tâm, và tác tử vẫn hoạt động khi mất kết nối. Đổi lại, tác tử phải chạy trong giới hạn tài nguyên của máy người dùng, nên các phương pháp nặng như mạng nơ-ron đồ thị trên toàn bộ đồ thị hệ thống khó áp dụng trực tiếp. Khóa luận chọn hướng kết hợp ba thành phần nhẹ: luật phát hiện Sigma \cite{sigmahq} gắn nhãn kỹ thuật MITRE ATT\&CK \cite{mitre_attack} cho các dấu hiệu đã biết, mô hình học máy dạng cây quyết định tăng cường cho các dấu hiệu hành vi, và đồ thị phả hệ duy trì trong bộ nhớ để bổ sung ngữ cảnh cha -- con cho sự kiện và so khớp các chuỗi tiến trình đáng ngờ.
 
 \section{Mục tiêu đề tài}
 
 \subsection{Mục tiêu tổng quát}
 
-Thiết kế và xây dựng một tác tử EDR chạy dưới dạng Windows Service, tự phân tích và ra quyết định ngay trên điểm cuối mà không phụ thuộc máy chủ trung tâm (trong khóa luận gọi là \emph{tác tử tự hành}). Tác tử kết hợp động cơ luật, mô hình học máy suy diễn cục bộ và đồ thị phả hệ tiến trình trong bộ nhớ để phát hiện và ngăn chặn các kỹ thuật tấn công trên Windows, với độ trễ phát hiện, mức tiêu thụ tài nguyên và tỷ lệ báo động giả được đo và đối chiếu với các ngưỡng mục tiêu ở Chương~\ref{chap:thucnghiem}.
+Thiết kế và xây dựng một tác tử EDR chạy dưới dạng Windows Service, tự phân tích và ra quyết định ngay trên điểm cuối mà không phụ thuộc máy chủ trung tâm (trong khóa luận gọi là \emph{tác tử tự hành}). Tác tử kết hợp động cơ luật, mô hình học máy suy diễn cục bộ và đồ thị phả hệ tiến trình trong bộ nhớ để phát hiện và ngăn chặn các kỹ thuật tấn công trên Windows. Bảng~\ref{tab:muc-tieu} liệt kê các mốc định lượng được đặt ra từ đề cương khóa luận; Chương~\ref{chap:thucnghiem} báo cáo kết quả đo tương ứng và Chương~\ref{chap:ketluan} đối chiếu kết quả với từng mốc.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Các mốc định lượng của tác tử}
+    \label{tab:muc-tieu}
+    \footnotesize
+    \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{4.2cm}|p{2.2cm}|>{\raggedright\arraybackslash}X|}
+        \hline
+        \textbf{Đại lượng} & \textbf{Mốc} & \textbf{Ý nghĩa} \\
+        \hline
+        F1 cấp tiến trình & $> 92\%$ & Cân bằng giữa phát hiện đúng và báo động giả, tính trên các tiến trình riêng biệt \\
+        \hline
+        Tỷ lệ dương tính giả (FPR) & $< 0{,}5\%$ & Tỷ lệ tiến trình lành tính bị báo động \\
+        \hline
+        Thời gian phát hiện (MTTD) & $< 100$~ms & Từ lúc tác tử nhận sự kiện tạo tiến trình đến lúc ghi cảnh báo \\
+        \hline
+        Mức dùng CPU & $< 3\%$ & Trung bình của tác tử khi máy hoạt động bình thường \\
+        \hline
+        Bộ nhớ thường trú & $< 150$~MB & Bộ nhớ của tiến trình dịch vụ \\
+        \hline
+        Tỷ lệ mất sự kiện ETW & $< 0{,}1\%$ & Số sự kiện phiên ETW không ghi nhận được trên tổng số sự kiện \\
+        \hline
+    \end{tabularx}
+\end{table}
 
 \subsection{Mục tiêu cụ thể}
 
 \begin{itemize}
     \item Xây dựng module thu thập sự kiện mức nhân qua ETW cho bốn nhóm Process, File, Registry, Network, và duy trì đồ thị phả hệ trong bộ nhớ với cơ chế cắt tỉa để giữ mức dùng bộ nhớ ổn định.
-    \item Xây dựng động cơ luật biên dịch trước luật Sigma sang mã C++, phân loại mỗi sự kiện thành sạch, nguy hiểm hoặc chưa xác định, nhằm loại bớt sự kiện sạch khỏi các bước phân tích sau và phát hiện các dấu hiệu đã biết với độ trễ ở mức micro giây trên mỗi sự kiện.
-    \item Huấn luyện mô hình học máy phân loại hành vi tiến trình, chuyển sang định dạng ONNX và suy diễn cục bộ trên tác tử.
-    \item Xây dựng cơ chế hợp nhất kết quả của các tầng phát hiện thành điểm rủi ro và mức cảnh báo, cơ chế phản ứng theo mức cảnh báo (kết thúc tiến trình và các tiến trình con), và đóng gói các thành phần thành Windows Service có thể cài đặt.
+    \item Xây dựng động cơ luật biên dịch trước luật Sigma sang mã C++, phân loại mỗi sự kiện thành sạch, khớp luật (kèm mức nghiêm trọng của luật) hoặc chưa xác định, nhằm loại bớt sự kiện sạch khỏi các bước phân tích sau và phát hiện các dấu hiệu đã biết ngay trên luồng xử lý sự kiện.
+    \item Huấn luyện mô hình LightGBM phân loại hành vi tiến trình trên dữ liệu có nhãn của DARPA Transparent Computing, đối chiếu với hai phương pháp chỉ học từ dữ liệu lành tính (Autoencoder, Isolation Forest), chuyển mô hình sang định dạng ONNX và suy diễn cục bộ trên tác tử.
+    \item Xây dựng cơ chế hợp nhất kết quả của động cơ luật, mô hình học máy và mẫu đồ thị thành điểm rủi ro và mức cảnh báo, cơ chế phản ứng theo mức cảnh báo (kết thúc tiến trình và các tiến trình con), và đóng gói các thành phần thành Windows Service có thể cài đặt.
 \end{itemize}
 
 \section{Đối tượng và phạm vi nghiên cứu}
@@ -70,25 +80,26 @@ Thiết kế và xây dựng một tác tử EDR chạy dưới dạng Windows S
 \label{subsec:phamvi}
 
 \begin{itemize}
-    \item \textbf{Hệ điều hành:} Windows 10, Windows 11 và Windows Server.
-    \item \textbf{Dữ liệu giám sát:} sự kiện từ các provider nhân của ETW thuộc bốn nhóm: Process (tạo, kết thúc tiến trình, quan hệ cha -- con, dòng lệnh), File (đọc, ghi, xóa, đổi tên), Registry (tạo, xóa khóa, đặt giá trị) và Network (kết nối TCP ra ngoài qua IPv4/IPv6, truy vấn DNS). Các sự kiện tạo luồng, nạp ảnh và thao tác bộ nhớ giữa các tiến trình nằm ngoài phạm vi thu thập.
+    \item \textbf{Hệ điều hành:} Windows 10 và Windows 11, bản 64 bit.
+    \item \textbf{Dữ liệu giám sát:} sự kiện từ các provider nhân của ETW thuộc bốn nhóm: Process (tạo, kết thúc tiến trình, quan hệ cha -- con, dòng lệnh), File (tạo hoặc mở, ghi, xóa, đổi tên; đọc tệp là tùy chọn, mặc định tắt), Registry (tạo, xóa khóa, ghi và xóa giá trị) và Network (kết nối TCP ra ngoài qua IPv4 và IPv6; truy vấn DNS là tùy chọn, mặc định tắt). Các sự kiện tạo luồng, nạp ảnh và thao tác bộ nhớ giữa các tiến trình nằm ngoài phạm vi thu thập.
+    \item \textbf{Dữ liệu huấn luyện mô hình học máy:} nhật ký của máy FiveDirections-1 trong đợt đánh giá Engagement 5 của DARPA Transparent Computing \cite{darpa_e5}.
     \item \textbf{Ứng dụng:} tác tử EDR chạy dưới dạng Windows Service trên từng điểm cuối, phân tích và phản ứng cục bộ.
 \end{itemize}
 
 \section{Phương pháp nghiên cứu}
 
-Khóa luận kết hợp nghiên cứu lý thuyết với xây dựng và thực nghiệm hệ thống. Trước hết, các công trình về phát hiện tấn công dựa trên đồ thị phả hệ và học máy (UNICORN \cite{han2020unicorn}, ATLAS \cite{alsaheel2021atlas}, ShadeWatcher \cite{zeng2022shadewatcher}) cùng cơ chế giám sát của Windows \cite{russinovich2021windows} được khảo sát để xác định những gì có thể kế thừa và những giới hạn khi đưa lên điểm cuối. Từ đó, khóa luận đề xuất kiến trúc tác tử ba tầng: tầng nền tảng thu thập sự kiện và duy trì đồ thị phả hệ trong bộ nhớ; tầng phân tích gồm động cơ luật (biên dịch luật Sigma \cite{sigmahq} sang mã C++) chạy song song với mô hình học máy; và tầng hợp nhất quyết định tính điểm rủi ro rồi kích hoạt phản ứng.
+Khóa luận kết hợp nghiên cứu lý thuyết với xây dựng và thực nghiệm hệ thống. Trước hết, các công trình về phát hiện tấn công dựa trên đồ thị phả hệ và học máy (UNICORN \cite{han2020unicorn}, ATLAS \cite{alsaheel2021atlas}, ShadeWatcher \cite{zeng2022shadewatcher}) cùng cơ chế giám sát của Windows \cite{russinovich2021windows} được khảo sát để xác định những gì có thể kế thừa và những giới hạn khi đưa lên điểm cuối. Từ đó, khóa luận đề xuất kiến trúc tác tử gồm ba phần: phần nền tảng thu thập sự kiện và duy trì đồ thị phả hệ trong bộ nhớ; phần phân tích gồm động cơ luật (biên dịch luật Sigma \cite{sigmahq} sang mã C++), mô hình học máy chỉ được gọi với các sự kiện mà động cơ luật chưa kết luận, và bộ so khớp mẫu đồ thị; và phần hợp nhất quyết định tính điểm rủi ro rồi kích hoạt phản ứng.
 
-Mô hình học máy được huấn luyện ngoại tuyến bằng Python, xuất sang ONNX và nhúng vào tác tử; toàn bộ tác tử được lập trình bằng C++ dưới dạng Windows Service. Cuối cùng, các kịch bản tấn công theo MITRE ATT\&CK \cite{mitre_attack} được thực thi trên máy ảo Windows để thu dữ liệu đánh giá; hệ thống được đo theo năng lực phát hiện, tỷ lệ báo động giả, độ trễ phát hiện và mức tiêu thụ tài nguyên, đồng thời so sánh từng tầng phát hiện riêng lẻ với cấu hình hợp nhất.
+Mô hình học máy được huấn luyện ngoại tuyến bằng Python trên dữ liệu DARPA Transparent Computing \cite{darpa_e5}, xuất sang ONNX và nhúng vào tác tử; toàn bộ tác tử được lập trình bằng C++ dưới dạng Windows Service. Cuối cùng, các kịch bản tấn công theo MITRE ATT\&CK \cite{mitre_attack} trong bộ Atomic Red Team \cite{atomicredteam} được thực thi trên một máy Windows có cài tác tử để thu dữ liệu đánh giá; hệ thống được đo theo năng lực phát hiện, tỷ lệ báo động giả, độ trễ phát hiện và mức tiêu thụ tài nguyên, đồng thời so sánh từng thành phần phát hiện riêng lẻ với cấu hình hợp nhất.
 
 \section{Cấu trúc khóa luận}
 
-Phần còn lại của khóa luận gồm năm chương:
+Khóa luận gồm năm chương:
 
 \begin{itemize}
     \item \textbf{Chương~\ref{chap:tongquan} -- Tổng quan:} lý do chọn đề tài, mục tiêu, đối tượng, phạm vi và phương pháp nghiên cứu.
-    \item \textbf{Chương~\ref{chap:cosolythuyet} -- Cơ sở lý thuyết và các nghiên cứu liên quan:} các khái niệm và kỹ thuật nền tảng (EDR, ETW, đồ thị phả hệ, luật Sigma, MITRE ATT\&CK, các kỹ thuật tấn công tiêu biểu, học máy) và các nghiên cứu liên quan.
-    \item \textbf{Chương~\ref{chap:phuongphap} -- Phương pháp đề xuất:} phát biểu bài toán và kiến trúc tác tử ba tầng, gồm thu thập và đồ thị phả hệ, động cơ luật, mô hình học máy, hợp nhất quyết định và phản ứng.
+    \item \textbf{Chương~\ref{chap:cosolythuyet} -- Cơ sở lý thuyết và các nghiên cứu liên quan:} các khái niệm và kỹ thuật nền tảng (EDR, ETW, đồ thị phả hệ, luật Sigma, MITRE ATT\&CK, các kỹ thuật tấn công tiêu biểu, học máy và triển khai mô hình bằng ONNX) và các nghiên cứu liên quan.
+    \item \textbf{Chương~\ref{chap:phuongphap} -- Phương pháp đề xuất:} phát biểu bài toán và kiến trúc tác tử, gồm thu thập và đồ thị phả hệ, động cơ luật, động cơ học máy, hợp nhất quyết định, phản ứng và triển khai dạng dịch vụ.
     \item \textbf{Chương~\ref{chap:thucnghiem} -- Thực nghiệm và đánh giá:} dữ liệu, môi trường, độ đo, kết quả và thảo luận.
     \item \textbf{Chương~\ref{chap:ketluan} -- Kết luận và hướng phát triển:} đối chiếu kết quả với mục tiêu, các hạn chế và hướng phát triển.
 \end{itemize}
